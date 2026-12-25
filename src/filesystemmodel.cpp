@@ -1,11 +1,13 @@
 #include "filesystemmodel.h"
 
 #include <QDesktopServices>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileDevice>
 #include <QFileInfo>
 #include <QStorageInfo>
+#include <QTextStream>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -628,7 +630,7 @@ bool FileSystemModel::moveToTrash(int row)
 bool FileSystemModel::movePathsToTrash(const QVariantList &paths)
 {
     if (isTrash()) {
-        setError(QStringLiteral("Use the permanent-delete action inside Trash."));
+        setError(QStringLiteral("Items already in Trash cannot be moved there again."));
         return false;
     }
 
@@ -637,18 +639,56 @@ bool FileSystemModel::movePathsToTrash(const QVariantList &paths)
         const QFileInfo info(value.toString());
         if (!info.exists() || isProtectedPath(info.absoluteFilePath()))
             continue;
-        QFile file(info.absoluteFilePath());
-        if (file.moveToTrash())
+
+        const QString sourcePath = info.absoluteFilePath();
+        const QString trashRoot = QDir::cleanPath(trashFilesPath());
+        const QString sourceClean = QDir::cleanPath(sourcePath);
+        if (sourceClean == trashRoot || sourceClean.startsWith(trashRoot + QLatin1Char('/')))
+            continue;
+
+        const QString destination = uniqueDestination(sourcePath, trashFilesPath());
+        const QString metadataPath = QDir(trashInfoPath())
+            .filePath(QFileInfo(destination).fileName() + QStringLiteral(".trashinfo"));
+
+        QFile metadata(metadataPath);
+        if (!metadata.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Text))
+            continue;
+
+        QTextStream metadataStream(&metadata);
+        metadataStream << "[Trash Info]\n";
+        metadataStream << "Path=" << QString::fromLatin1(QUrl::toPercentEncoding(sourcePath)) << "\n";
+        metadataStream << "DeletionDate="
+                       << QDateTime::currentDateTime().toString(Qt::ISODate) << "\n";
+        metadataStream.flush();
+        const bool metadataReady = metadata.error() == QFileDevice::NoError;
+        metadata.close();
+        if (!metadataReady) {
+            QFile::remove(metadataPath);
+            continue;
+        }
+
+        bool success = QDir().rename(sourcePath, destination);
+        if (!success) {
+            success = copyPathRecursively(sourcePath, destination);
+            if (success && !removePath(sourcePath)) {
+                removePath(destination);
+                success = false;
+            }
+        }
+
+        if (success)
             ++moved;
+        else
+            QFile::remove(metadataPath);
     }
 
     if (moved == 0) {
-        setError(QStringLiteral("No selected item could be moved to Trash."));
+        setError(QStringLiteral("No selected item could be moved to ST Trash."));
         return false;
     }
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("Moved %1 item(s) to Trash.").arg(moved));
+    setStatus(QStringLiteral("Moved %1 item(s) to ST Trash.").arg(moved));
     emit storageVolumesChanged();
     return true;
 }
@@ -826,9 +866,12 @@ QString FileSystemModel::sizeText(qint64 bytes) const
     return humanSize(bytes);
 }
 
-QString FileSystemModel::uniqueDestination(const QString &sourcePath) const
+QString FileSystemModel::uniqueDestination(const QString &sourcePath,
+                                                const QString &destinationDirectory) const
 {
     const QFileInfo source(sourcePath);
+    const QString targetDirectory = destinationDirectory.isEmpty()
+        ? m_currentPath : destinationDirectory;
     const QString base = source.completeBaseName().isEmpty()
         ? source.fileName() : source.completeBaseName();
     const QString suffix = source.suffix();
@@ -836,13 +879,13 @@ QString FileSystemModel::uniqueDestination(const QString &sourcePath) const
     if (!source.isDir() && !suffix.isEmpty())
         candidateName = base + QStringLiteral(" copy.") + suffix;
 
-    QString candidate = QDir(m_currentPath).filePath(candidateName);
+    QString candidate = QDir(targetDirectory).filePath(candidateName);
     int copyNumber = 2;
     while (QFileInfo::exists(candidate)) {
         QString numbered = base + QStringLiteral(" copy %1").arg(copyNumber++);
         if (!source.isDir() && !suffix.isEmpty())
             numbered += QLatin1Char('.') + suffix;
-        candidate = QDir(m_currentPath).filePath(numbered);
+        candidate = QDir(targetDirectory).filePath(numbered);
     }
     return candidate;
 }
