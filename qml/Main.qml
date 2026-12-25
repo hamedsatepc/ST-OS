@@ -59,7 +59,7 @@ ApplicationWindow {
     }
     function openLauncherApp(name) {
         if (name === "Files") {
-            appLauncher.launch("Files")
+            activeApp = "Files"
         } else if (name === "ST Terminal") {
             activeApp = "Terminal"
         } else if (name === "ST Settings") {
@@ -309,7 +309,7 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
+                            if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
                                 window.activeApp = modelData.name
                             else
                                 appLauncher.launch(modelData.name)
@@ -366,7 +366,7 @@ ApplicationWindow {
                             onClicked: {
                                 if (modelData.name === "Home")
                                     window.activeApp = ""
-                                else if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
+                                else if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
                                     window.activeApp = modelData.name
                                 else
                                     appLauncher.launch(modelData.name)
@@ -605,8 +605,10 @@ ApplicationWindow {
             visible: window.activeApp !== ""
             anchors.centerIn: parent
             width: window.activeApp === "ST Browser" ? Math.min(1120, parent.width - 36) :
+                   window.activeApp === "Files" ? Math.min(980, parent.width - 36) :
                    window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) : Math.min(560, parent.width - 80)
             height: window.activeApp === "ST Browser" ? Math.min(720, parent.height - 60) :
+                    window.activeApp === "Files" ? Math.min(650, parent.height - 65) :
                     window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) : 360
             radius: 18
             color: "#ffffff"
@@ -659,7 +661,8 @@ ApplicationWindow {
                 Loader {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: window.activeApp === "ST Browser" ? browserComponent :
+                    sourceComponent: window.activeApp === "Files" ? filesComponent :
+                                     window.activeApp === "ST Browser" ? browserComponent :
                                      window.activeApp === "ST Store" ? storeComponent :
                                      (window.activeApp === "Settings" ? settingsComponent :
                                      (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
@@ -895,6 +898,14 @@ ApplicationWindow {
                                 onClicked: terminalInput.accepted()
                             }
                         }
+                    }
+                }
+
+                Component {
+                    id: filesComponent
+
+                    STFileManager {
+                        anchors.fill: parent
                     }
                 }
 
