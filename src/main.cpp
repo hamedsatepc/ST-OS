@@ -29,8 +29,6 @@ public:
         if (appName == QStringLiteral("Terminal")) {
             candidates << QStringLiteral("xfce4-terminal")
                        << QStringLiteral("x-terminal-emulator");
-        } else if (appName == QStringLiteral("Settings")) {
-            candidates << QStringLiteral("xfce4-settings-manager");
         } else {
             return false;
         }
