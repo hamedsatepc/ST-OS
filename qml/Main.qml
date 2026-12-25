@@ -262,39 +262,41 @@ ApplicationWindow {
             id: dock
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottomMargin: 17
-            width: 350
-            height: 62
-            radius: 20
+            anchors.bottomMargin: 14
+            width: 310
+            height: 48
+            radius: 16
             color: "#ffffff"
             border.color: "#d3dee6"
             opacity: 0.97
 
             Row {
                 anchors.centerIn: parent
-                spacing: 13
+                spacing: 9
 
                 Repeater {
                     model: [
-                        { glyph: "◈", name: "Home", tint: "#79e0b0" },
-                        { glyph: "▤", name: "Files", tint: "#78bce9" },
-                        { glyph: ">_", name: "Terminal", tint: "#d5dfea" },
-                        { glyph: "⚙", name: "Settings", tint: "#8a72c5" },
-                        { glyph: "▣", name: "ST Store", tint: "#278b68" },
-                        { glyph: "◎", name: "ST Browser", tint: "#5a9eb0" }
+                        { glyph: "⌂", name: "Home", tint: "#269b70", tile: "#e1f4eb" },
+                        { glyph: "▰", name: "Files", tint: "#398bc5", tile: "#e3f1fb" },
+                        { glyph: ">_", name: "Terminal", tint: "#34495e", tile: "#e8edf2" },
+                        { glyph: "⚙", name: "Settings", tint: "#8064bd", tile: "#eee8fa" },
+                        { glyph: "▦", name: "ST Store", tint: "#238b68", tile: "#e1f3eb" },
+                        { glyph: "◉", name: "ST Browser", tint: "#258ca5", tile: "#e1f2f5" }
                     ]
 
                     delegate: Rectangle {
-                        width: 43
-                        height: 43
-                        radius: 13
-                        color: dockMouse.containsMouse ? "#e4edf1" : "#edf2f5"
+                        width: 34
+                        height: 34
+                        radius: 11
+                        color: dockMouse.containsMouse ? Qt.darker(modelData.tile, 1.04) : modelData.tile
+                        border.color: Qt.darker(modelData.tile, 1.10)
+                        border.width: 1
 
                         Label {
                             anchors.centerIn: parent
                             text: modelData.glyph
                             color: modelData.tint
-                            font.pixelSize: 20
+                            font.pixelSize: modelData.name === "Terminal" ? 13 : 18
                             font.bold: true
                         }
                         MouseArea {
