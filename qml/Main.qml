@@ -126,72 +126,10 @@ ApplicationWindow {
 
     Rectangle {
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#f5f8fa" }
-            GradientStop { position: 0.52; color: "#edf2f5" }
-            GradientStop { position: 1.0; color: "#e5edf2" }
-        }
+        color: "#f5f8fa"
 
-        // Original ST light wallpaper: layered glass-like mint ribbons
-        Rectangle {
-            width: parent.width * 0.78
-            height: parent.height * 0.58
-            x: parent.width * 0.30
-            y: -parent.height * 0.13
-            radius: height / 2
-            rotation: -17
-            opacity: 0.30
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#ffffff" }
-                GradientStop { position: 0.52; color: "#cceadd" }
-                GradientStop { position: 1.0; color: "#eef8f3" }
-            }
-        }
-        Rectangle {
-            width: parent.width * 0.90
-            height: parent.height * 0.30
-            x: parent.width * 0.18
-            y: parent.height * 0.45
-            radius: height / 2
-            rotation: -13
-            opacity: 0.48
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#e8f4ee" }
-                GradientStop { position: 0.48; color: "#8bc9ac" }
-                GradientStop { position: 1.0; color: "#d9eee4" }
-            }
-        }
-        Rectangle {
-            width: parent.width * 0.82
-            height: parent.height * 0.17
-            x: -parent.width * 0.08
-            y: parent.height * 0.64
-            radius: height / 2
-            rotation: 11
-            opacity: 0.34
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#ffffff" }
-                GradientStop { position: 0.55; color: "#c8e6d8" }
-                GradientStop { position: 1.0; color: "#ffffff" }
-            }
-        }
-        Rectangle {
-            width: parent.width * 0.32
-            height: parent.width * 0.32
-            radius: width / 2
-            x: parent.width * 0.76
-            y: -parent.width * 0.12
-            color: "#b7e3cf"
-            opacity: 0.16
-        }
-        Rectangle {
-            width: parent.width * 0.25
-            height: parent.width * 0.25
-            radius: width / 2
-            x: -parent.width * 0.10
-            y: parent.height * 0.55
-            color: "#d9e8ef"
-            opacity: 0.24
+        STWallpaper {
+            anchors.fill: parent
         }
 
         // Top system bar
