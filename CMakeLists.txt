@@ -12,6 +12,8 @@ qt_standard_project_setup(REQUIRES 6.4)
 
 qt_add_executable(st-os
     src/main.cpp
+    src/filesystemmodel.cpp
+    src/filesystemmodel.h
 )
 
 qt_add_qml_module(st-os
@@ -20,6 +22,7 @@ qt_add_qml_module(st-os
     QML_FILES
         qml/Main.qml
         qml/STBrowser.qml
+        qml/STFileManager.qml
 )
 
 target_link_libraries(st-os PRIVATE Qt6::Quick Qt6::WebEngineQuick)
