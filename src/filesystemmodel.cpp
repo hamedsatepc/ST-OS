@@ -3,13 +3,67 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFileDevice>
 #include <QFileInfo>
-#include <QMimeDatabase>
+#include <QStorageInfo>
 #include <QStandardPaths>
-#include <QStringList>
 #include <QUrl>
 
 #include <algorithm>
+#include <QSet>
+
+namespace {
+bool validLeafName(const QString &name)
+{
+    const QString value = name.trimmed();
+    return !value.isEmpty()
+        && value != QStringLiteral(".")
+        && value != QStringLiteral("..")
+        && !value.contains(QLatin1Char('/'))
+        && !value.contains(QChar(92))
+        && !value.contains(QChar(0));
+}
+
+QString humanSize(qint64 bytes)
+{
+    static const char *units[] = {"B", "KB", "MB", "GB", "TB"};
+    double value = static_cast<double>(qMax<qint64>(0, bytes));
+    int unit = 0;
+    while (value >= 1024.0 && unit < 4) {
+        value /= 1024.0;
+        ++unit;
+    }
+    return QStringLiteral("%1 %2").arg(value, 0, 'f', unit == 0 ? 0 : 1)
+        .arg(QString::fromLatin1(units[unit]));
+}
+
+bool isImageSuffix(const QString &suffix)
+{
+    static const QSet<QString> formats = {
+        QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
+        QStringLiteral("webp"), QStringLiteral("gif"), QStringLiteral("bmp"),
+        QStringLiteral("svg"), QStringLiteral("avif"), QStringLiteral("tif"),
+        QStringLiteral("tiff")
+    };
+    return formats.contains(suffix.toLower());
+}
+
+bool isTextSuffix(const QString &suffix)
+{
+    static const QSet<QString> formats = {
+        QStringLiteral("txt"), QStringLiteral("md"), QStringLiteral("rst"),
+        QStringLiteral("log"), QStringLiteral("ini"), QStringLiteral("conf"),
+        QStringLiteral("cfg"), QStringLiteral("json"), QStringLiteral("xml"),
+        QStringLiteral("yaml"), QStringLiteral("yml"), QStringLiteral("toml"),
+        QStringLiteral("qml"), QStringLiteral("cpp"), QStringLiteral("h"),
+        QStringLiteral("hpp"), QStringLiteral("c"), QStringLiteral("py"),
+        QStringLiteral("js"), QStringLiteral("ts"), QStringLiteral("css"),
+        QStringLiteral("html"), QStringLiteral("sh"), QStringLiteral("desktop"),
+        QStringLiteral("csv"), QStringLiteral("sql")
+    };
+    return formats.contains(suffix.toLower());
+}
+}
 
 FileSystemModel::FileSystemModel(QObject *parent)
     : QAbstractListModel(parent),
@@ -48,7 +102,7 @@ QVariant FileSystemModel::data(const QModelIndex &index, int role) const
     case PathRole:
         return info.absoluteFilePath();
     case IsDirRole:
-        return info.isDir() && !info.isSymLink();
+        return info.isDir();
     case SizeRole:
         return info.isDir() ? QStringLiteral("—") : sizeText(info.size());
     case ModifiedRole:
@@ -68,11 +122,9 @@ QVariant FileSystemModel::data(const QModelIndex &index, int role) const
             return QString::fromUtf8("↗");
         if (info.isDir())
             return QString::fromUtf8("▰");
-        const QString suffix = info.suffix().toLower();
-        if (suffix == QStringLiteral("png") || suffix == QStringLiteral("jpg")
-            || suffix == QStringLiteral("jpeg") || suffix == QStringLiteral("webp")
-            || suffix == QStringLiteral("gif"))
+        if (isImageSuffix(info.suffix()))
             return QString::fromUtf8("▧");
+        const QString suffix = info.suffix().toLower();
         if (suffix == QStringLiteral("pdf"))
             return QString::fromUtf8("▤");
         if (suffix == QStringLiteral("mp3") || suffix == QStringLiteral("wav")
@@ -84,9 +136,7 @@ QVariant FileSystemModel::data(const QModelIndex &index, int role) const
         if (suffix == QStringLiteral("zip") || suffix == QStringLiteral("gz")
             || suffix == QStringLiteral("tar") || suffix == QStringLiteral("7z"))
             return QString::fromUtf8("▦");
-        if (suffix == QStringLiteral("qml") || suffix == QStringLiteral("cpp")
-            || suffix == QStringLiteral("h") || suffix == QStringLiteral("py")
-            || suffix == QStringLiteral("js"))
+        if (isTextSuffix(suffix))
             return QStringLiteral("</>");
         return QString::fromUtf8("▧");
     case HiddenRole:
@@ -114,16 +164,61 @@ QString FileSystemModel::currentPath() const { return m_currentPath; }
 QString FileSystemModel::homePath() const { return m_homePath; }
 QString FileSystemModel::searchQuery() const { return m_searchQuery; }
 bool FileSystemModel::showHidden() const { return m_showHidden; }
+QString FileSystemModel::sortMode() const { return m_sortMode; }
 QString FileSystemModel::statusMessage() const { return m_statusMessage; }
 QString FileSystemModel::errorMessage() const { return m_errorMessage; }
 int FileSystemModel::count() const { return m_entries.size(); }
-bool FileSystemModel::canGoUp() const { return QDir(m_currentPath).absolutePath() != QDir(m_currentPath).rootPath(); }
-bool FileSystemModel::isTrash() const { return QDir::cleanPath(m_currentPath) == QDir::cleanPath(trashFilesPath()); }
-bool FileSystemModel::clipboardHasItem() const { return !m_clipboardPath.isEmpty(); }
+bool FileSystemModel::canGoUp() const
+{
+    return QDir(m_currentPath).absolutePath() != QDir(m_currentPath).rootPath();
+}
+bool FileSystemModel::isTrash() const
+{
+    return QDir::cleanPath(m_currentPath) == QDir::cleanPath(trashFilesPath());
+}
+bool FileSystemModel::clipboardHasItem() const { return !m_clipboardPaths.isEmpty(); }
 QString FileSystemModel::clipboardAction() const
 {
     return !clipboardHasItem() ? QString() :
            (m_clipboardIsCut ? QStringLiteral("Move") : QStringLiteral("Copy"));
+}
+
+QVariantList FileSystemModel::storageVolumes() const
+{
+    QVariantList result;
+    QSet<QString> seen;
+    const QList<QStorageInfo> volumes = QStorageInfo::mountedVolumes();
+
+    for (const QStorageInfo &volume : volumes) {
+        if (!volume.isValid() || !volume.isReady() || volume.rootPath().isEmpty())
+            continue;
+        const QString root = QDir::cleanPath(volume.rootPath());
+        const QString device = QString::fromLocal8Bit(volume.device());
+        if (seen.contains(root))
+            continue;
+        if (root != QStringLiteral("/") && !device.startsWith(QStringLiteral("/dev/")))
+            continue;
+        seen.insert(root);
+
+        const QString volumeName = volume.name().isEmpty()
+            ? (root == QStringLiteral("/") ? QStringLiteral("System") : QFileInfo(device).fileName())
+            : volume.name();
+
+        QVariantMap item;
+        item.insert(QStringLiteral("name"), volumeName.isEmpty() ? root : volumeName);
+        item.insert(QStringLiteral("path"), root);
+        item.insert(QStringLiteral("device"), device);
+        item.insert(QStringLiteral("filesystem"), QString::fromLocal8Bit(volume.fileSystemType()));
+        item.insert(QStringLiteral("total"), humanSize(volume.bytesTotal()));
+        item.insert(QStringLiteral("free"), humanSize(volume.bytesAvailable()));
+        item.insert(QStringLiteral("usedPercent"),
+                    volume.bytesTotal() > 0
+                        ? qBound(0, static_cast<int>(100.0 * (volume.bytesTotal() - volume.bytesAvailable())
+                                                     / volume.bytesTotal()), 100)
+                        : 0);
+        result.append(item);
+    }
+    return result;
 }
 
 void FileSystemModel::setSearchQuery(const QString &query)
@@ -141,6 +236,19 @@ void FileSystemModel::setShowHidden(bool enabled)
         return;
     m_showHidden = enabled;
     emit showHiddenChanged();
+    reloadEntries();
+}
+
+void FileSystemModel::setSortMode(const QString &mode)
+{
+    const QString normalized = mode.compare(QStringLiteral("Modified"), Qt::CaseInsensitive) == 0
+        ? QStringLiteral("Modified")
+        : mode.compare(QStringLiteral("Size"), Qt::CaseInsensitive) == 0
+            ? QStringLiteral("Size") : QStringLiteral("Name");
+    if (m_sortMode == normalized)
+        return;
+    m_sortMode = normalized;
+    emit sortModeChanged();
     reloadEntries();
 }
 
@@ -168,10 +276,7 @@ bool FileSystemModel::navigate(const QString &path)
     return true;
 }
 
-bool FileSystemModel::goHome()
-{
-    return navigate(m_homePath);
-}
+bool FileSystemModel::goHome() { return navigate(m_homePath); }
 
 bool FileSystemModel::goUp()
 {
@@ -184,6 +289,7 @@ bool FileSystemModel::goUp()
 void FileSystemModel::refresh()
 {
     reloadEntries();
+    emit storageVolumesChanged();
 }
 
 QString FileSystemModel::standardPath(const QString &place) const
@@ -194,6 +300,7 @@ QString FileSystemModel::standardPath(const QString &place) const
         return QStringLiteral("/");
     if (place.compare(QStringLiteral("Trash"), Qt::CaseInsensitive) == 0)
         return trashFilesPath();
+
     QStandardPaths::StandardLocation location = QStandardPaths::HomeLocation;
     if (place == QStringLiteral("Desktop")) location = QStandardPaths::DesktopLocation;
     else if (place == QStringLiteral("Documents")) location = QStandardPaths::DocumentsLocation;
@@ -208,12 +315,16 @@ QString FileSystemModel::standardPath(const QString &place) const
 
 bool FileSystemModel::openItem(int row)
 {
-    const QFileInfo info = infoAt(row);
+    return openPath(infoAt(row).absoluteFilePath());
+}
+
+bool FileSystemModel::openPath(const QString &path)
+{
+    const QFileInfo info(path);
     if (!info.exists()) {
         setError(QStringLiteral("The selected item no longer exists."));
         return false;
     }
-
     if (info.isDir())
         return navigate(info.absoluteFilePath());
 
@@ -225,17 +336,84 @@ bool FileSystemModel::openItem(int row)
     return opened;
 }
 
+QUrl FileSystemModel::localFileUrl(const QString &path) const
+{
+    return QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath());
+}
+
+QVariantMap FileSystemModel::detailsForPath(const QString &path) const
+{
+    const QFileInfo info(path);
+    QVariantMap details;
+    if (!info.exists())
+        return details;
+
+    details.insert(QStringLiteral("name"), info.fileName());
+    details.insert(QStringLiteral("path"), info.absoluteFilePath());
+    details.insert(QStringLiteral("type"), info.isDir() ? QStringLiteral("Folder") :
+                   (info.isSymLink() ? QStringLiteral("Symbolic link") :
+                    (info.suffix().isEmpty() ? QStringLiteral("File") : info.suffix().toUpper() + QStringLiteral(" file"))));
+    details.insert(QStringLiteral("size"), info.isDir() ? QStringLiteral("—") : sizeText(info.size()));
+    details.insert(QStringLiteral("modified"), info.lastModified().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss")));
+    details.insert(QStringLiteral("created"), info.birthTime().isValid()
+                   ? info.birthTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss")) : QStringLiteral("Unavailable"));
+    details.insert(QStringLiteral("readable"), info.isReadable());
+    details.insert(QStringLiteral("writable"), info.isWritable());
+    details.insert(QStringLiteral("executable"), info.isExecutable());
+    details.insert(QStringLiteral("hidden"), info.fileName().startsWith(QLatin1Char('.')));
+    return details;
+}
+
+QString FileSystemModel::previewKind(const QString &path) const
+{
+    const QFileInfo info(path);
+    if (!info.exists())
+        return QStringLiteral("missing");
+    if (info.isDir())
+        return QStringLiteral("folder");
+
+    const QString suffix = info.suffix().toLower();
+    if (isImageSuffix(suffix))
+        return QStringLiteral("image");
+    if (suffix == QStringLiteral("pdf"))
+        return QStringLiteral("pdf");
+    if (suffix == QStringLiteral("mp4") || suffix == QStringLiteral("mkv")
+        || suffix == QStringLiteral("webm") || suffix == QStringLiteral("mov"))
+        return QStringLiteral("video");
+    if (suffix == QStringLiteral("mp3") || suffix == QStringLiteral("wav")
+        || suffix == QStringLiteral("ogg") || suffix == QStringLiteral("flac"))
+        return QStringLiteral("audio");
+    if (isTextSuffix(suffix))
+        return QStringLiteral("text");
+    return QStringLiteral("other");
+}
+
+QString FileSystemModel::readTextFile(const QString &path) const
+{
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile() || !isTextSuffix(info.suffix()))
+        return QStringLiteral("Preview is not available for this file type.");
+    constexpr qint64 maxPreviewBytes = 1024 * 1024;
+    if (info.size() > maxPreviewBytes)
+        return QStringLiteral("This text file is larger than 1 MB. Open it in an editor to view the full contents.");
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return QStringLiteral("Cannot read this file. Check its permissions.");
+
+    const QByteArray bytes = file.read(maxPreviewBytes + 1);
+    if (bytes.contains('\0'))
+        return QStringLiteral("This file appears to be binary and cannot be previewed as text.");
+    return QString::fromUtf8(bytes);
+}
+
 bool FileSystemModel::createFolder(const QString &name)
 {
     const QString cleanName = name.trimmed();
-    if (cleanName.isEmpty() || cleanName == QStringLiteral(".")
-        || cleanName == QStringLiteral("..")
-        || cleanName.contains(QLatin1Char('/'))
-        || cleanName.contains(QChar(92))) {
+    if (!validLeafName(cleanName)) {
         setError(QStringLiteral("Enter a valid folder name."));
         return false;
     }
-
     if (QFileInfo::exists(QDir(m_currentPath).filePath(cleanName))) {
         setError(QStringLiteral("An item with that name already exists."));
         return false;
@@ -250,18 +428,40 @@ bool FileSystemModel::createFolder(const QString &name)
     return true;
 }
 
+bool FileSystemModel::createTextFile(const QString &name)
+{
+    const QString cleanName = name.trimmed();
+    if (!validLeafName(cleanName)) {
+        setError(QStringLiteral("Enter a valid file name."));
+        return false;
+    }
+    const QString path = QDir(m_currentPath).filePath(cleanName);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        setError(QStringLiteral("Could not create file. It may already exist or the folder is read-only."));
+        return false;
+    }
+    file.close();
+    setError(QString());
+    reloadEntries();
+    setStatus(QStringLiteral("Created file: %1").arg(cleanName));
+    return true;
+}
+
 bool FileSystemModel::renameItem(int row, const QString &newName)
 {
-    const QFileInfo source = infoAt(row);
+    return renamePath(infoAt(row).absoluteFilePath(), newName);
+}
+
+bool FileSystemModel::renamePath(const QString &path, const QString &newName)
+{
+    const QFileInfo source(path);
     const QString cleanName = newName.trimmed();
     if (!source.exists()) {
         setError(QStringLiteral("The selected item no longer exists."));
         return false;
     }
-    if (cleanName.isEmpty() || cleanName == QStringLiteral(".")
-        || cleanName == QStringLiteral("..")
-        || cleanName.contains(QLatin1Char('/'))
-        || cleanName.contains(QChar(92))) {
+    if (!validLeafName(cleanName)) {
         setError(QStringLiteral("Enter a valid name."));
         return false;
     }
@@ -285,127 +485,163 @@ bool FileSystemModel::renameItem(int row, const QString &newName)
 bool FileSystemModel::copyItem(int row)
 {
     const QFileInfo source = infoAt(row);
-    if (!source.exists()) {
-        setError(QStringLiteral("The selected item no longer exists."));
-        return false;
-    }
-    m_clipboardPath = source.absoluteFilePath();
-    m_clipboardIsCut = false;
-    emit clipboardChanged();
-    setError(QString());
-    setStatus(QStringLiteral("Copied %1. Choose a destination and press Paste.").arg(source.fileName()));
-    return true;
+    return copyPaths(QVariantList{source.absoluteFilePath()});
 }
 
 bool FileSystemModel::cutItem(int row)
 {
     const QFileInfo source = infoAt(row);
-    if (!source.exists()) {
-        setError(QStringLiteral("The selected item no longer exists."));
+    return cutPaths(QVariantList{source.absoluteFilePath()});
+}
+
+bool FileSystemModel::copyPaths(const QVariantList &paths)
+{
+    QStringList resolved;
+    for (const QVariant &value : paths) {
+        const QString path = QFileInfo(value.toString()).absoluteFilePath();
+        if (QFileInfo::exists(path) && !resolved.contains(path))
+            resolved.append(path);
+    }
+    if (resolved.isEmpty()) {
+        setError(QStringLiteral("Select at least one existing file or folder."));
         return false;
     }
-    m_clipboardPath = source.absoluteFilePath();
+    m_clipboardPaths = resolved;
+    m_clipboardIsCut = false;
+    emit clipboardChanged();
+    setError(QString());
+    setStatus(QStringLiteral("Copied %1 item(s). Choose a destination and press Paste.").arg(resolved.size()));
+    return true;
+}
+
+bool FileSystemModel::cutPaths(const QVariantList &paths)
+{
+    QStringList resolved;
+    for (const QVariant &value : paths) {
+        const QString path = QFileInfo(value.toString()).absoluteFilePath();
+        if (QFileInfo::exists(path) && !resolved.contains(path))
+            resolved.append(path);
+    }
+    if (resolved.isEmpty()) {
+        setError(QStringLiteral("Select at least one existing file or folder."));
+        return false;
+    }
+    m_clipboardPaths = resolved;
     m_clipboardIsCut = true;
     emit clipboardChanged();
     setError(QString());
-    setStatus(QStringLiteral("Ready to move %1. Choose a destination and press Paste.").arg(source.fileName()));
+    setStatus(QStringLiteral("Ready to move %1 item(s). Choose a destination and press Paste.").arg(resolved.size()));
     return true;
 }
 
 bool FileSystemModel::paste()
 {
-    if (m_clipboardPath.isEmpty() || !QFileInfo::exists(m_clipboardPath)) {
-        setError(QStringLiteral("The ST clipboard is empty or the source no longer exists."));
+    if (m_clipboardPaths.isEmpty()) {
+        setError(QStringLiteral("The ST clipboard is empty."));
         return false;
     }
 
-    const QFileInfo sourceInfo(m_clipboardPath);
-    const QString sourcePath = sourceInfo.absoluteFilePath();
-    const QString destination = uniqueDestination(sourcePath);
-
-    if (sourceInfo.isDir() && !sourceInfo.isSymLink()) {
-        const QString sourcePrefix = sourcePath.endsWith(QLatin1Char('/'))
-            ? sourcePath : sourcePath + QLatin1Char('/');
-        if (m_currentPath == sourcePath || m_currentPath.startsWith(sourcePrefix)) {
-            setError(QStringLiteral("A folder cannot be pasted inside itself."));
-            return false;
-        }
-    }
-
+    QStringList remaining;
+    int completed = 0;
     const bool wasCut = m_clipboardIsCut;
-    bool success = false;
-    if (m_clipboardIsCut) {
-        success = QDir().rename(sourcePath, destination);
-        if (!success) {
-            success = copyPathRecursively(sourcePath, destination);
-            if (success && !removePath(sourcePath)) {
-                removePath(destination);
-                success = false;
+
+    for (const QString &sourcePath : std::as_const(m_clipboardPaths)) {
+        const QFileInfo sourceInfo(sourcePath);
+        if (!sourceInfo.exists()) {
+            remaining.append(sourcePath);
+            continue;
+        }
+
+        if (QDir::cleanPath(sourceInfo.absolutePath()) == QDir::cleanPath(m_currentPath)) {
+            if (wasCut)
+                continue;
+        }
+
+        const QString sourceAbsolute = sourceInfo.absoluteFilePath();
+        const QString sourcePrefix = sourceAbsolute.endsWith(QLatin1Char('/'))
+            ? sourceAbsolute : sourceAbsolute + QLatin1Char('/');
+        if (sourceInfo.isDir() && !sourceInfo.isSymLink()
+            && (m_currentPath == sourceAbsolute || m_currentPath.startsWith(sourcePrefix))) {
+            remaining.append(sourcePath);
+            continue;
+        }
+
+        const QString destination = uniqueDestination(sourcePath);
+        bool success = false;
+
+        if (wasCut) {
+            success = QDir().rename(sourcePath, destination);
+            if (!success) {
+                success = copyPathRecursively(sourcePath, destination);
+                if (success && !removePath(sourcePath)) {
+                    removePath(destination);
+                    success = false;
+                }
             }
+        } else {
+            success = copyPathRecursively(sourcePath, destination);
+            if (!success)
+                removePath(destination);
         }
-        if (success) {
-            m_clipboardPath.clear();
-            m_clipboardIsCut = false;
-            emit clipboardChanged();
-        }
-    } else {
-        success = copyPathRecursively(sourcePath, destination);
-        if (!success)
-            removePath(destination);
+
+        if (success)
+            ++completed;
+        else
+            remaining.append(sourcePath);
     }
 
-    if (!success) {
-        setError(QStringLiteral("Paste failed. Check available space and permissions."));
+    if (wasCut) {
+        m_clipboardPaths = remaining;
+        if (m_clipboardPaths.isEmpty())
+            m_clipboardIsCut = false;
+        emit clipboardChanged();
+    }
+
+    if (completed == 0) {
+        setError(QStringLiteral("Paste could not complete. Check permissions, free space and destination."));
         return false;
     }
 
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("%1 completed: %2")
-                  .arg(wasCut ? QStringLiteral("Move") : QStringLiteral("Copy"))
-                  .arg(QFileInfo(destination).fileName()));
+    setStatus(QStringLiteral("%1 %2 of %3 item(s).")
+                  .arg(wasCut ? QStringLiteral("Moved") : QStringLiteral("Copied"))
+                  .arg(completed)
+                  .arg(completed + remaining.size()));
     return true;
 }
 
 bool FileSystemModel::moveToTrash(int row)
 {
+    const QFileInfo info = infoAt(row);
+    return movePathsToTrash(QVariantList{info.absoluteFilePath()});
+}
+
+bool FileSystemModel::movePathsToTrash(const QVariantList &paths)
+{
     if (isTrash()) {
         setError(QStringLiteral("Use the permanent-delete action inside Trash."));
         return false;
     }
-    const QFileInfo info = infoAt(row);
-    const QString path = QDir::cleanPath(info.absoluteFilePath());
-    const QStringList protectedPaths = {
-        QStringLiteral("/"),
-        QStringLiteral("/boot"),
-        QStringLiteral("/dev"),
-        QStringLiteral("/etc"),
-        QStringLiteral("/home"),
-        QStringLiteral("/lib"),
-        QStringLiteral("/lib64"),
-        QStringLiteral("/proc"),
-        QStringLiteral("/root"),
-        QStringLiteral("/run"),
-        QStringLiteral("/sbin"),
-        QStringLiteral("/sys"),
-        QStringLiteral("/usr"),
-        QStringLiteral("/var")
-    };
-    if (!info.exists() || path == m_homePath || protectedPaths.contains(path)) {
-        setError(QStringLiteral("This system location is protected from Trash."));
-        return false;
+
+    int moved = 0;
+    for (const QVariant &value : paths) {
+        const QFileInfo info(value.toString());
+        if (!info.exists() || isProtectedPath(info.absoluteFilePath()))
+            continue;
+        QFile file(info.absoluteFilePath());
+        if (file.moveToTrash())
+            ++moved;
     }
 
-    QFile file(path);
-    if (!file.moveToTrash()) {
-        setError(QStringLiteral("Could not move %1 to Trash: %2")
-                     .arg(info.fileName(), file.errorString()));
+    if (moved == 0) {
+        setError(QStringLiteral("No selected item could be moved to Trash."));
         return false;
     }
-
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("Moved to Trash: %1").arg(info.fileName()));
+    setStatus(QStringLiteral("Moved %1 item(s) to Trash.").arg(moved));
+    emit storageVolumesChanged();
     return true;
 }
 
@@ -444,7 +680,7 @@ bool FileSystemModel::restoreItem(int row)
         return false;
     }
 
-    QFileInfo originalInfo(originalPath);
+    const QFileInfo originalInfo(originalPath);
     if (!QDir(originalInfo.absolutePath()).exists()) {
         setError(QStringLiteral("The original parent folder no longer exists."));
         return false;
@@ -531,27 +767,15 @@ bool FileSystemModel::emptyTrash()
 
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("Trash emptied: %1 items removed").arg(deleted));
+    setStatus(QStringLiteral("Trash emptied: %1 item(s) removed.").arg(deleted));
     return true;
-}
-
-QString FileSystemModel::trashFilesPath() const
-{
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
-        .filePath(QStringLiteral("Trash/files"));
-}
-
-QString FileSystemModel::trashInfoPath() const
-{
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
-        .filePath(QStringLiteral("Trash/info"));
 }
 
 void FileSystemModel::clearClipboard()
 {
-    if (m_clipboardPath.isEmpty())
+    if (m_clipboardPaths.isEmpty())
         return;
-    m_clipboardPath.clear();
+    m_clipboardPaths.clear();
     m_clipboardIsCut = false;
     emit clipboardChanged();
 }
@@ -574,15 +798,7 @@ void FileSystemModel::setError(const QString &message)
 
 QString FileSystemModel::sizeText(qint64 bytes) const
 {
-    static const char *units[] = {"B", "KB", "MB", "GB", "TB"};
-    double value = static_cast<double>(bytes);
-    int unit = 0;
-    while (value >= 1024.0 && unit < 4) {
-        value /= 1024.0;
-        ++unit;
-    }
-    return QStringLiteral("%1 %2").arg(value, 0, 'f', unit == 0 ? 0 : 1)
-        .arg(QString::fromLatin1(units[unit]));
+    return humanSize(bytes);
 }
 
 QString FileSystemModel::uniqueDestination(const QString &sourcePath) const
@@ -646,11 +862,62 @@ bool FileSystemModel::removePath(const QString &path) const
     return false;
 }
 
+bool FileSystemModel::isProtectedPath(const QString &path) const
+{
+    const QString cleanPath = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    static const QStringList protectedRoots = {
+        QStringLiteral("/"),
+        QStringLiteral("/boot"),
+        QStringLiteral("/dev"),
+        QStringLiteral("/etc"),
+        QStringLiteral("/lib"),
+        QStringLiteral("/lib64"),
+        QStringLiteral("/proc"),
+        QStringLiteral("/root"),
+        QStringLiteral("/run"),
+        QStringLiteral("/sbin"),
+        QStringLiteral("/sys"),
+        QStringLiteral("/usr"),
+        QStringLiteral("/var")
+    };
+
+    for (const QString &root : protectedRoots) {
+        if (cleanPath == root || cleanPath.startsWith(root + QLatin1Char('/')))
+            return true;
+    }
+    return cleanPath == QStringLiteral("/home");
+}
+
 QFileInfo FileSystemModel::infoAt(int row) const
 {
     if (row < 0 || row >= m_entries.size())
         return {};
     return m_entries.at(row);
+}
+
+QFileInfoList FileSystemModel::fileInfoList(const QString &path) const
+{
+    QDir directory(path);
+    QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable;
+    if (m_showHidden)
+        filters |= QDir::Hidden | QDir::System;
+    QFileInfoList entries = directory.entryInfoList(filters, QDir::NoSort);
+
+    std::stable_sort(entries.begin(), entries.end(), [this](const QFileInfo &left, const QFileInfo &right) {
+        if (left.isDir() != right.isDir())
+            return left.isDir();
+
+        if (m_sortMode == QStringLiteral("Modified")) {
+            if (left.lastModified() != right.lastModified())
+                return left.lastModified() > right.lastModified();
+        } else if (m_sortMode == QStringLiteral("Size")) {
+            if (left.size() != right.size())
+                return left.size() > right.size();
+        }
+
+        return QString::localeAwareCompare(left.fileName(), right.fileName()) < 0;
+    });
+    return entries;
 }
 
 void FileSystemModel::reloadEntries()
@@ -666,13 +933,7 @@ void FileSystemModel::reloadEntries()
     }
 
     setError(QString());
-    QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable;
-    if (m_showHidden)
-        filters |= QDir::Hidden | QDir::System;
-
-    QFileInfoList allEntries = directory.entryInfoList(
-        filters, QDir::DirsFirst | QDir::Name | QDir::IgnoreCase);
-
+    QFileInfoList allEntries = fileInfoList(m_currentPath);
     if (!m_searchQuery.trimmed().isEmpty()) {
         const QString query = m_searchQuery.trimmed();
         allEntries.erase(std::remove_if(allEntries.begin(), allEntries.end(),
