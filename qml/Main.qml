@@ -660,7 +660,9 @@ ApplicationWindow {
                                             terminalOutput.text += "Commands run through the system shell.\nBuilt-ins: cd, clear, exit, help\n"
                                         } else {
                                             var result = appLauncher.runCommand(command)
-                                            if (result.length > 0)
+                                            if (result === "__ST_CLEAR__")
+                                                terminalOutput.text = ""
+                                            else if (result.length > 0)
                                                 terminalOutput.text += result
                                         }
                                         terminalOutput.cursorPosition = terminalOutput.length
