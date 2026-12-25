@@ -111,6 +111,7 @@ QString FileSystemModel::statusMessage() const { return m_statusMessage; }
 QString FileSystemModel::errorMessage() const { return m_errorMessage; }
 int FileSystemModel::count() const { return m_entries.size(); }
 bool FileSystemModel::canGoUp() const { return QDir(m_currentPath).absolutePath() != QDir(m_currentPath).rootPath(); }
+bool FileSystemModel::isTrash() const { return QDir::cleanPath(m_currentPath) == QDir::cleanPath(trashFilesPath()); }
 bool FileSystemModel::clipboardHasItem() const { return !m_clipboardPath.isEmpty(); }
 QString FileSystemModel::clipboardAction() const
 {
@@ -185,8 +186,7 @@ QString FileSystemModel::standardPath(const QString &place) const
     if (place.compare(QStringLiteral("Root"), Qt::CaseInsensitive) == 0)
         return QStringLiteral("/");
     if (place.compare(QStringLiteral("Trash"), Qt::CaseInsensitive) == 0)
-        return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
-            .filePath(QStringLiteral("Trash/files"));
+        return trashFilesPath();
     QStandardPaths::StandardLocation location = QStandardPaths::HomeLocation;
     if (place == QStringLiteral("Desktop")) location = QStandardPaths::DesktopLocation;
     else if (place == QStringLiteral("Documents")) location = QStandardPaths::DocumentsLocation;
@@ -362,6 +362,10 @@ bool FileSystemModel::paste()
 
 bool FileSystemModel::moveToTrash(int row)
 {
+    if (isTrash()) {
+        setError(QStringLiteral("Use the permanent-delete action inside Trash."));
+        return false;
+    }
     const QFileInfo info = infoAt(row);
     const QString path = QDir::cleanPath(info.absoluteFilePath());
     const QStringList protectedPaths = {
@@ -396,6 +400,143 @@ bool FileSystemModel::moveToTrash(int row)
     reloadEntries();
     setStatus(QStringLiteral("Moved to Trash: %1").arg(info.fileName()));
     return true;
+}
+
+bool FileSystemModel::restoreItem(int row)
+{
+    if (!isTrash()) {
+        setError(QStringLiteral("Restore is available only inside Trash."));
+        return false;
+    }
+
+    const QFileInfo item = infoAt(row);
+    if (!item.exists()) {
+        setError(QStringLiteral("The selected Trash item no longer exists."));
+        return false;
+    }
+
+    const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+    QFile metadata(metadataPath);
+    if (!metadata.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        setError(QStringLiteral("Original location information is missing for this item."));
+        return false;
+    }
+
+    QString originalPath;
+    while (!metadata.atEnd()) {
+        const QString line = QString::fromUtf8(metadata.readLine()).trimmed();
+        if (line.startsWith(QStringLiteral("Path="))) {
+            originalPath = QUrl::fromPercentEncoding(line.mid(5).toUtf8());
+            break;
+        }
+    }
+    metadata.close();
+
+    if (originalPath.isEmpty() || !QFileInfo(originalPath).isAbsolute()) {
+        setError(QStringLiteral("Trash metadata contains an invalid original path."));
+        return false;
+    }
+
+    QFileInfo originalInfo(originalPath);
+    if (!QDir(originalInfo.absolutePath()).exists()) {
+        setError(QStringLiteral("The original parent folder no longer exists."));
+        return false;
+    }
+
+    QString destination = originalPath;
+    if (QFileInfo::exists(destination)) {
+        const QString base = originalInfo.completeBaseName().isEmpty()
+            ? originalInfo.fileName() : originalInfo.completeBaseName();
+        const QString suffix = originalInfo.suffix();
+        int copyNumber = 1;
+        do {
+            QString candidate = base + QStringLiteral(" (restored %1)").arg(copyNumber++);
+            if (!originalInfo.isDir() && !suffix.isEmpty())
+                candidate += QLatin1Char('.') + suffix;
+            destination = QDir(originalInfo.absolutePath()).filePath(candidate);
+        } while (QFileInfo::exists(destination));
+    }
+
+    bool restored = QDir().rename(item.absoluteFilePath(), destination);
+    if (!restored) {
+        restored = copyPathRecursively(item.absoluteFilePath(), destination);
+        if (restored && !removePath(item.absoluteFilePath())) {
+            removePath(destination);
+            restored = false;
+        }
+    }
+
+    if (!restored) {
+        setError(QStringLiteral("Could not restore this item. Check permissions and available space."));
+        return false;
+    }
+
+    QFile::remove(metadataPath);
+    setError(QString());
+    reloadEntries();
+    setStatus(QStringLiteral("Restored to: %1").arg(destination));
+    return true;
+}
+
+bool FileSystemModel::deletePermanently(int row)
+{
+    if (!isTrash()) {
+        setError(QStringLiteral("Permanent deletion is available only inside Trash."));
+        return false;
+    }
+
+    const QFileInfo item = infoAt(row);
+    if (!item.exists()) {
+        setError(QStringLiteral("The selected Trash item no longer exists."));
+        return false;
+    }
+
+    const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+    if (!removePath(item.absoluteFilePath())) {
+        setError(QStringLiteral("Could not permanently delete this item."));
+        return false;
+    }
+
+    QFile::remove(metadataPath);
+    setError(QString());
+    reloadEntries();
+    setStatus(QStringLiteral("Permanently deleted: %1").arg(item.fileName()));
+    return true;
+}
+
+bool FileSystemModel::emptyTrash()
+{
+    if (!isTrash()) {
+        setError(QStringLiteral("Empty Trash is available only inside Trash."));
+        return false;
+    }
+
+    const QFileInfoList items = m_entries;
+    int deleted = 0;
+    for (const QFileInfo &item : items) {
+        if (!removePath(item.absoluteFilePath()))
+            continue;
+        const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+        QFile::remove(metadataPath);
+        ++deleted;
+    }
+
+    setError(QString());
+    reloadEntries();
+    setStatus(QStringLiteral("Trash emptied: %1 items removed").arg(deleted));
+    return true;
+}
+
+QString FileSystemModel::trashFilesPath() const
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+        .filePath(QStringLiteral("Trash/files"));
+}
+
+QString FileSystemModel::trashInfoPath() const
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+        .filePath(QStringLiteral("Trash/info"));
 }
 
 void FileSystemModel::clearClipboard()
