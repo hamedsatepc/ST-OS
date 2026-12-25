@@ -66,6 +66,7 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QString standardPath(const QString &place) const;
     Q_INVOKABLE bool openItem(int row);
+    Q_INVOKABLE QString pathAt(int row) const;
     Q_INVOKABLE bool openPath(const QString &path);
     Q_INVOKABLE QUrl localFileUrl(const QString &path) const;
     Q_INVOKABLE QVariantMap detailsForPath(const QString &path) const;
@@ -85,7 +86,9 @@ public:
     Q_INVOKABLE bool moveToTrash(int row);
     Q_INVOKABLE bool movePathsToTrash(const QVariantList &paths);
     Q_INVOKABLE bool restoreItem(int row);
+    Q_INVOKABLE bool restorePaths(const QVariantList &paths);
     Q_INVOKABLE bool deletePermanently(int row);
+    Q_INVOKABLE bool deletePathsPermanently(const QVariantList &paths);
     Q_INVOKABLE bool emptyTrash();
     Q_INVOKABLE void clearClipboard();
 
