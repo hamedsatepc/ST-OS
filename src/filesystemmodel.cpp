@@ -559,8 +559,10 @@ bool FileSystemModel::paste()
         }
 
         if (QDir::cleanPath(sourceInfo.absolutePath()) == QDir::cleanPath(m_currentPath)) {
-            if (wasCut)
+            if (wasCut) {
+                remaining.append(sourcePath);
                 continue;
+            }
         }
 
         const QString sourceAbsolute = sourceInfo.absoluteFilePath();
