@@ -12,7 +12,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("ST");
 
     QQmlApplicationEngine engine;
-    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/STOS/qml/Main.qml")));
+    engine.load(QUrl(QStringLiteral("qrc:/STOS/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {
         return 1;
