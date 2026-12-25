@@ -113,8 +113,11 @@ private:
     bool isProtectedPath(const QString &path) const;
     QFileInfo infoAt(int row) const;
     QFileInfoList fileInfoList(const QString &path) const;
+    QString trashVirtualPath() const;
     QString trashFilesPath() const;
     QString trashInfoPath() const;
+    QStringList trashFilesDirectories() const;
+    QString trashInfoPathForItem(const QString &itemPath) const;
     void reloadEntries();
 
     QString m_currentPath;
