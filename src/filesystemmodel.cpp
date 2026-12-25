@@ -511,7 +511,8 @@ bool FileSystemModel::emptyTrash()
         return false;
     }
 
-    const QFileInfoList items = m_entries;
+    const QFileInfoList items = QDir(trashFilesPath()).entryInfoList(
+        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     int deleted = 0;
     for (const QFileInfo &item : items) {
         if (!removePath(item.absoluteFilePath()))
