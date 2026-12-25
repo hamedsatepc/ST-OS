@@ -21,6 +21,41 @@ ApplicationWindow {
     }
 
     property bool startMenuOpen: false
+    property string launcherSearch: ""
+    property string launcherCategory: "All"
+    property var launcherApps: [
+        { name: "Files", glyph: "▤", description: "Browse your folders", category: "System", tint: "#5b9fd2" },
+        { name: "ST Terminal", glyph: ">_", description: "Command line for ST OS", category: "System", tint: "#238b68" },
+        { name: "ST Settings", glyph: "⚙", description: "Personalize your system", category: "System", tint: "#8971c5" },
+        { name: "About ST", glyph: "ST", description: "Version and system details", category: "Utilities", tint: "#d29a48" }
+    ]
+    function filteredLauncherApps() {
+        var result = []
+        for (var i = 0; i < launcherApps.length; ++i) {
+            var app = launcherApps[i]
+            var matchesCategory = launcherCategory === "All" || app.category === launcherCategory
+            var q = launcherSearch.trim().toLowerCase()
+            var matchesSearch = q.length === 0 || app.name.toLowerCase().indexOf(q) !== -1
+                    || app.description.toLowerCase().indexOf(q) !== -1
+            if (matchesCategory && matchesSearch)
+                result.push(app)
+        }
+        return result
+    }
+    function openLauncherApp(name) {
+        if (name === "Files") {
+            appLauncher.launch("Files")
+        } else if (name === "ST Terminal") {
+            activeApp = "Terminal"
+        } else if (name === "ST Settings") {
+            activeApp = "Settings"
+        } else {
+            activeApp = "About ST"
+        }
+        startMenuOpen = false
+        launcherSearch = ""
+        launcherCategory = "All"
+    }
     property string activeApp: ""
     property string settingsPage: "Appearance"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
@@ -320,73 +355,200 @@ ApplicationWindow {
             }
         }
 
-        // Launcher menu
+        // ST application launcher
         Rectangle {
+            id: launcherPanel
             visible: window.startMenuOpen
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.leftMargin: 22
-            anchors.bottomMargin: 80
-            width: 270
-            height: 300
-            radius: 18
-            color: "#ffffff"
-            border.color: "#d4dfe6"
-            z: 5
+            anchors.bottomMargin: 82
+            width: Math.min(430, parent.width - 44)
+            height: Math.min(500, parent.height - 120)
+            radius: 22
+            color: "#fbfdfe"
+            border.color: "#d4e1e6"
+            z: 20
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 18
-                spacing: 12
+                anchors.margins: 20
+                spacing: 13
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: "ST Launcher"
+                        color: "#1d2b38"
+                        font.pixelSize: 22
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    Label {
+                        text: "4 APPS"
+                        color: "#278b68"
+                        font.pixelSize: 9
+                        font.bold: true
+                        font.letterSpacing: 1.1
+                    }
+                }
 
                 Label {
-                    text: "ST Launcher"
-                    color: "#1d2b38"
-                    font.pixelSize: 19
-                    font.bold: true
-                }
-                Label {
-                    text: "Your applications"
+                    text: "Find and open your applications"
                     color: "#718394"
                     font.pixelSize: 11
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#34485e" }
 
-                Repeater {
-                    model: ["Files", "Settings", "Terminal", "About ST"]
-                    delegate: Rectangle {
-                        Layout.fillWidth: true
-                        height: 38
-                        radius: 9
-                        color: launcherMouse.containsMouse ? "#eaf1f4" : "transparent"
+                TextField {
+                    id: launcherSearchField
+                    Layout.fillWidth: true
+                    placeholderText: "Search apps..."
+                    text: window.launcherSearch
+                    onTextChanged: window.launcherSearch = text
+                    color: "#263746"
+                    font.pixelSize: 12
+                    leftPadding: 38
+                    background: Rectangle {
+                        radius: 11
+                        color: "#f0f5f7"
+                        border.color: launcherSearchField.activeFocus ? "#83c7ae" : "#dce6eb"
+                    }
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "⌕"
+                        color: "#718394"
+                        font.pixelSize: 22
+                    }
+                }
 
-                        Label {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData
-                            color: "#263746"
-                            font.pixelSize: 12
-                        }
-                        MouseArea {
-                            id: launcherMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: {
-                                if (modelData === "About ST" || modelData === "Settings" || modelData === "Terminal")
-                                    window.activeApp = modelData
-                                else
-                                    appLauncher.launch(modelData)
-                                window.startMenuOpen = false
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: ["All", "System", "Utilities"]
+                        delegate: Rectangle {
+                            Layout.preferredWidth: categoryLabel.implicitWidth + 24
+                            height: 30
+                            radius: 9
+                            color: window.launcherCategory === modelData ? "#dcefe8" : "#f0f4f6"
+                            border.color: window.launcherCategory === modelData ? "#b5d9ca" : "#e2e9ed"
+                            Label {
+                                id: categoryLabel
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: window.launcherCategory === modelData ? "#207653" : "#65798b"
+                                font.pixelSize: 10
+                                font.bold: window.launcherCategory === modelData
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: window.launcherCategory = modelData
                             }
                         }
                     }
                 }
-                Item { Layout.fillHeight: true }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: "#e5ecef"
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    columns: 2
+                    rowSpacing: 10
+                    columnSpacing: 10
+
+                    Repeater {
+                        model: window.filteredLauncherApps()
+                        delegate: Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 82
+                            radius: 13
+                            color: launcherAppMouse.containsMouse ? "#edf5f2" : "#f7f9fa"
+                            border.color: launcherAppMouse.containsMouse ? "#c4e0d4" : "#e4ebef"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 11
+                                spacing: 10
+                                Rectangle {
+                                    width: 40
+                                    height: 40
+                                    radius: 12
+                                    color: "#ffffff"
+                                    border.color: "#e0e8ec"
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: modelData.glyph
+                                        color: modelData.tint
+                                        font.pixelSize: modelData.name === "ST Terminal" ? 16 : 20
+                                        font.bold: true
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 3
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: modelData.name
+                                        color: "#243442"
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: modelData.description
+                                        color: "#7a8b98"
+                                        font.pixelSize: 9
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+                            MouseArea {
+                                id: launcherAppMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: window.openLauncherApp(modelData.name)
+                            }
+                        }
+                    }
+                }
+
                 Label {
-                    text: "ST OS  ·  Developer Preview"
-                    color: "#748698"
-                    font.pixelSize: 9
+                    Layout.fillWidth: true
+                    visible: window.filteredLauncherApps().length === 0
+                    text: "No applications found."
+                    color: "#7a8b98"
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: 11
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: "#e5ecef"
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: "ST OS"
+                        color: "#278b68"
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    Label {
+                        text: "DEVELOPER PREVIEW  ·  0.1.0"
+                        color: "#82919c"
+                        font.pixelSize: 9
+                    }
                 }
             }
         }
