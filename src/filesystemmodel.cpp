@@ -16,6 +16,10 @@ FileSystemModel::FileSystemModel(QObject *parent)
       m_homePath(QDir::homePath()),
       m_currentPath(QDir::homePath())
 {
+    const QString trashRoot = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+        .filePath(QStringLiteral("Trash"));
+    QDir().mkpath(QDir(trashRoot).filePath(QStringLiteral("files")));
+    QDir().mkpath(QDir(trashRoot).filePath(QStringLiteral("info")));
     reloadEntries();
 }
 
@@ -180,6 +184,9 @@ QString FileSystemModel::standardPath(const QString &place) const
         return m_homePath;
     if (place.compare(QStringLiteral("Root"), Qt::CaseInsensitive) == 0)
         return QStringLiteral("/");
+    if (place.compare(QStringLiteral("Trash"), Qt::CaseInsensitive) == 0)
+        return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+            .filePath(QStringLiteral("Trash/files"));
     QStandardPaths::StandardLocation location = QStandardPaths::HomeLocation;
     if (place == QStringLiteral("Desktop")) location = QStandardPaths::DesktopLocation;
     else if (place == QStringLiteral("Documents")) location = QStandardPaths::DocumentsLocation;
