@@ -59,8 +59,8 @@ Item {
         target: fileManager
         function onCurrentPathChanged() { root.clearSelection() }
         function onCountChanged() {
-            if (root.selectedRow >= fileManager.count)
-                root.clearSelection()
+            // Model resets can change row ordering, so never keep a stale row index.
+            root.clearSelection()
         }
     }
 
