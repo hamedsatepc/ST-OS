@@ -366,7 +366,7 @@ ApplicationWindow {
                             onClicked: {
                                 if (modelData.name === "Home")
                                     window.activeApp = ""
-                                else if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store")
+                                else if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
                                     window.activeApp = modelData.name
                                 else
                                     appLauncher.launch(modelData.name)
