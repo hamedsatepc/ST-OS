@@ -217,7 +217,7 @@ bool FileSystemModel::createFolder(const QString &name)
     if (cleanName.isEmpty() || cleanName == QStringLiteral(".")
         || cleanName == QStringLiteral("..")
         || cleanName.contains(QLatin1Char('/'))
-        || cleanName.contains(QLatin1Char('\'))) {
+        || cleanName.contains(QChar(92))) {
         setError(QStringLiteral("Enter a valid folder name."));
         return false;
     }
@@ -247,7 +247,7 @@ bool FileSystemModel::renameItem(int row, const QString &newName)
     if (cleanName.isEmpty() || cleanName == QStringLiteral(".")
         || cleanName == QStringLiteral("..")
         || cleanName.contains(QLatin1Char('/'))
-        || cleanName.contains(QLatin1Char('\'))) {
+        || cleanName.contains(QChar(92))) {
         setError(QStringLiteral("Enter a valid name."));
         return false;
     }
@@ -509,6 +509,7 @@ void FileSystemModel::reloadEntries()
         return;
     }
 
+    setError(QString());
     QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable;
     if (m_showHidden)
         filters |= QDir::Hidden | QDir::System;
