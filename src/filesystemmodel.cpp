@@ -317,6 +317,7 @@ bool FileSystemModel::paste()
         }
     }
 
+    const bool wasCut = m_clipboardIsCut;
     bool success = false;
     if (m_clipboardIsCut) {
         success = QDir().rename(sourcePath, destination);
@@ -343,7 +344,7 @@ bool FileSystemModel::paste()
 
     setError(QString());
     setStatus(QStringLiteral("%1 completed: %2")
-                  .arg(m_clipboardIsCut ? QStringLiteral("Move") : QStringLiteral("Paste"))
+                  .arg(wasCut ? QStringLiteral("Move") : QStringLiteral("Copy"))
                   .arg(QFileInfo(destination).fileName()));
     reloadEntries();
     return true;
@@ -352,12 +353,29 @@ bool FileSystemModel::paste()
 bool FileSystemModel::moveToTrash(int row)
 {
     const QFileInfo info = infoAt(row);
-    if (!info.exists() || info.absoluteFilePath() == m_homePath) {
-        setError(QStringLiteral("This item cannot be moved to Trash."));
+    const QString path = QDir::cleanPath(info.absoluteFilePath());
+    const QStringList protectedPaths = {
+        QStringLiteral("/"),
+        QStringLiteral("/boot"),
+        QStringLiteral("/dev"),
+        QStringLiteral("/etc"),
+        QStringLiteral("/home"),
+        QStringLiteral("/lib"),
+        QStringLiteral("/lib64"),
+        QStringLiteral("/proc"),
+        QStringLiteral("/root"),
+        QStringLiteral("/run"),
+        QStringLiteral("/sbin"),
+        QStringLiteral("/sys"),
+        QStringLiteral("/usr"),
+        QStringLiteral("/var")
+    };
+    if (!info.exists() || path == m_homePath || protectedPaths.contains(path)) {
+        setError(QStringLiteral("This system location is protected from Trash."));
         return false;
     }
 
-    QFile file(info.absoluteFilePath());
+    QFile file(path);
     if (!file.moveToTrash()) {
         setError(QStringLiteral("Could not move %1 to Trash: %2")
                      .arg(info.fileName(), file.errorString()));
