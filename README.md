@@ -14,7 +14,7 @@ Dependencies on Ubuntu 24.04 / Linux Mint 22.x:
 
 ```bash
 sudo apt update
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-webengine-dev qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick qml6-module-qtwebengine
 ```
 
 Build:
