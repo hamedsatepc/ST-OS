@@ -18,8 +18,15 @@ FileSystemModel::FileSystemModel(QObject *parent)
 {
     const QString trashRoot = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
         .filePath(QStringLiteral("Trash"));
-    QDir().mkpath(QDir(trashRoot).filePath(QStringLiteral("files")));
-    QDir().mkpath(QDir(trashRoot).filePath(QStringLiteral("info")));
+    const QString trashFiles = QDir(trashRoot).filePath(QStringLiteral("files"));
+    const QString trashInfo = QDir(trashRoot).filePath(QStringLiteral("info"));
+    const QFileDevice::Permissions privatePermissions =
+        QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+    QDir().mkpath(trashFiles);
+    QDir().mkpath(trashInfo);
+    QFile::setPermissions(trashRoot, privatePermissions);
+    QFile::setPermissions(trashFiles, privatePermissions);
+    QFile::setPermissions(trashInfo, privatePermissions);
     reloadEntries();
 }
 
