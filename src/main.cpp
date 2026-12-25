@@ -8,6 +8,7 @@
 #include <QUrl>
 #include <QObject>
 #include <QStringList>
+#include <QRegularExpression>
 
 class AppLauncher : public QObject
 {
