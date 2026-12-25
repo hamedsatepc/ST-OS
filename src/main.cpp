@@ -80,7 +80,7 @@ private:
             return QStringLiteral("Installed in ST Desktop:\\n  terminal  - ST Terminal\\n  settings  - ST Settings\\n  files     - File manager launcher\\n  about     - About ST\\n");
 
         if (action == QStringLiteral("pwd"))
-            return m_workingDirectory.absolutePath() + QLatin1Char('\\n');
+            return m_workingDirectory.absolutePath() + QLatin1Char('\n');
 
         if (action == QStringLiteral("clear"))
             return QStringLiteral("__ST_CLEAR__");
