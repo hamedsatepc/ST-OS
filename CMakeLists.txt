@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Quick WebEngineQuick)
 
 qt_standard_project_setup(REQUIRES 6.4)
 
@@ -19,9 +19,10 @@ qt_add_qml_module(st-os
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/STBrowser.qml
 )
 
-target_link_libraries(st-os PRIVATE Qt6::Quick)
+target_link_libraries(st-os PRIVATE Qt6::Quick Qt6::WebEngineQuick)
 
 install(TARGETS st-os
     BUNDLE DESTINATION .
