@@ -121,7 +121,7 @@ QVariant FileSystemModel::data(const QModelIndex &index, int role) const
         if (info.suffix().isEmpty())
             return QStringLiteral("File");
         return info.suffix().toUpper() + QStringLiteral(" file");
-    case IconRole:
+    case IconRole: {
         if (info.isSymLink())
             return QString::fromUtf8("↗");
         if (info.isDir())
@@ -143,6 +143,7 @@ QVariant FileSystemModel::data(const QModelIndex &index, int role) const
         if (isTextSuffix(suffix))
             return QStringLiteral("</>");
         return QString::fromUtf8("▧");
+    }
     case HiddenRole:
         return info.fileName().startsWith(QLatin1Char('.'));
     default:
