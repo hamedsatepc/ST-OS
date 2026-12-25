@@ -262,8 +262,8 @@ ApplicationWindow {
         // Desktop shortcuts
         Column {
             x: 34
-            y: 190
-            spacing: 18
+            y: 165
+            spacing: 12
 
             Repeater {
                 model: [
@@ -276,7 +276,7 @@ ApplicationWindow {
 
                 delegate: Item {
                     width: 76
-                    height: 78
+                    height: 70
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
