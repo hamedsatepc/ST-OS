@@ -1102,12 +1102,16 @@ ApplicationWindow {
                                                     Layout.fillWidth: true
                                                     Item { Layout.fillWidth: true }
                                                     Button {
-                                                        text: window.storeIsSaved(modelData.name) ? "Saved" : "Save to Library"
-                                                        enabled: !window.storeIsSaved(modelData.name)
+                                                        text: modelData.name === "ST Browser" ? "Open" :
+                                                              (window.storeIsSaved(modelData.name) ? "Saved" : "Save to Library")
+                                                        enabled: modelData.name === "ST Browser" || !window.storeIsSaved(modelData.name)
                                                         font.pixelSize: 9
                                                         onClicked: {
                                                             window.selectedStoreApp = modelData.name
-                                                            window.saveStoreApp(modelData.name)
+                                                            if (modelData.name === "ST Browser")
+                                                                window.activeApp = "ST Browser"
+                                                            else
+                                                                window.saveStoreApp(modelData.name)
                                                         }
                                                     }
                                                 }
@@ -1200,9 +1204,15 @@ ApplicationWindow {
 
                                     Button {
                                         Layout.fillWidth: true
-                                        text: window.storeIsSaved(window.selectedStoreApp) ? "Saved to Library" : "Save to Library"
-                                        enabled: !window.storeIsSaved(window.selectedStoreApp)
-                                        onClicked: window.saveStoreApp(window.selectedStoreApp)
+                                        text: window.selectedStoreApp === "ST Browser" ? "Open ST Browser" :
+                                              (window.storeIsSaved(window.selectedStoreApp) ? "Saved to Library" : "Save to Library")
+                                        enabled: window.selectedStoreApp === "ST Browser" || !window.storeIsSaved(window.selectedStoreApp)
+                                        onClicked: {
+                                            if (window.selectedStoreApp === "ST Browser")
+                                                window.activeApp = "ST Browser"
+                                            else
+                                                window.saveStoreApp(window.selectedStoreApp)
+                                        }
                                     }
                                     Label {
                                         Layout.fillWidth: true
