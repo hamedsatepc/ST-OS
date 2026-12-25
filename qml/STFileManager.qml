@@ -36,9 +36,10 @@ Item {
             else
                 next.push(path)
             selectedPaths = next
+            selectionAnchor = row
             if (next.length > 0) {
-                selectedPath = path
-                selectedName = name
+                selectedPath = found >= 0 ? next[next.length - 1] : path
+                selectedName = selectedPath.split("/").pop()
             } else {
                 selectedPath = ""
                 selectedName = ""
@@ -458,8 +459,8 @@ Item {
             }
 
             ToolButton {
-                text: "⋯"
-                font.pixelSize: 19
+                text: "Hidden"
+                font.pixelSize: 9
                 ToolTip.text: "Show hidden files"
                 checkable: true
                 checked: fileManager.showHidden
@@ -558,7 +559,7 @@ Item {
                     id: sortBox
                     Layout.preferredWidth: 104
                     model: ["Name", "Modified", "Size"]
-                    currentIndex: model.indexOf(fileManager.sortMode)
+                    currentIndex: fileManager.sortMode === "Modified" ? 1 : fileManager.sortMode === "Size" ? 2 : 0
                     font.pixelSize: 9
                     onActivated: fileManager.sortMode = currentText
                 }
@@ -771,9 +772,13 @@ Item {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: function(mouse) {
-                                root.selectEntry(index, name, path, mouse.modifiers)
-                                if (mouse.button === Qt.RightButton)
+                                if (mouse.button === Qt.RightButton) {
+                                    if (!root.isSelected(path))
+                                        root.selectEntry(index, name, path, Qt.NoModifier)
                                     itemMenu.popup()
+                                } else {
+                                    root.selectEntry(index, name, path, mouse.modifiers)
+                                }
                             }
                             onDoubleClicked: fileManager.openPath(path)
                         }
@@ -853,9 +858,13 @@ Item {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: function(mouse) {
-                                root.selectEntry(index, name, path, mouse.modifiers)
-                                if (mouse.button === Qt.RightButton)
+                                if (mouse.button === Qt.RightButton) {
+                                    if (!root.isSelected(path))
+                                        root.selectEntry(index, name, path, Qt.NoModifier)
                                     itemMenu.popup()
+                                } else {
+                                    root.selectEntry(index, name, path, mouse.modifiers)
+                                }
                             }
                             onDoubleClicked: fileManager.openPath(path)
                         }
