@@ -16,6 +16,7 @@ class FileSystemModel final : public QAbstractListModel
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY currentPathChanged)
+    Q_PROPERTY(bool isTrash READ isTrash NOTIFY currentPathChanged)
     Q_PROPERTY(bool clipboardHasItem READ clipboardHasItem NOTIFY clipboardChanged)
     Q_PROPERTY(QString clipboardAction READ clipboardAction NOTIFY clipboardChanged)
 
@@ -46,6 +47,7 @@ public:
     QString errorMessage() const;
     int count() const;
     bool canGoUp() const;
+    bool isTrash() const;
     bool clipboardHasItem() const;
     QString clipboardAction() const;
 
@@ -64,6 +66,9 @@ public:
     Q_INVOKABLE bool cutItem(int row);
     Q_INVOKABLE bool paste();
     Q_INVOKABLE bool moveToTrash(int row);
+    Q_INVOKABLE bool restoreItem(int row);
+    Q_INVOKABLE bool deletePermanently(int row);
+    Q_INVOKABLE bool emptyTrash();
     Q_INVOKABLE void clearClipboard();
 
 signals:
@@ -83,6 +88,8 @@ private:
     bool copyPathRecursively(const QString &sourcePath, const QString &destinationPath) const;
     bool removePath(const QString &path) const;
     QFileInfo infoAt(int row) const;
+    QString trashFilesPath() const;
+    QString trashInfoPath() const;
     void reloadEntries();
 
     QString m_currentPath;
