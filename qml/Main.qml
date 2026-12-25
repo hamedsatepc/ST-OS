@@ -33,7 +33,7 @@ ApplicationWindow {
         { name: "ST Calculator", category: "Utilities", description: "A clean calculator for everyday arithmetic and quick conversions.", version: "Planned", publisher: "ST Studio", glyph: "÷", tint: "#668fd0" },
         { name: "ST Music", category: "Multimedia", description: "A simple music library and local audio player concept.", version: "Planned", publisher: "ST Studio", glyph: "♫", tint: "#bd83bd" },
         { name: "ST Photos", category: "Multimedia", description: "Browse, organize and preview your image collection.", version: "Planned", publisher: "ST Studio", glyph: "▧", tint: "#d39a61" },
-        { name: "ST Browser", category: "Internet", description: "The planned web browser experience for the ST desktop.", version: "Planned", publisher: "ST Studio", glyph: "◎", tint: "#5a9eb0" },
+        { name: "ST Browser", category: "Internet", description: "A Safari-inspired web browser powered by Qt WebEngine.", version: "0.1.0 preview", publisher: "ST Studio", glyph: "◎", tint: "#5a9eb0" },
         { name: "ST DevTools", category: "Development", description: "A future toolkit for building and testing ST applications.", version: "Planned", publisher: "ST Studio", glyph: "</>", tint: "#7d83bb" }
     ]
     property var launcherApps: [
@@ -41,6 +41,7 @@ ApplicationWindow {
         { name: "ST Terminal", glyph: ">_", description: "Command line for ST OS", category: "System", tint: "#238b68" },
         { name: "ST Settings", glyph: "⚙", description: "Personalize your system", category: "System", tint: "#8971c5" },
         { name: "ST Store", glyph: "▣", description: "Discover ST applications", category: "Utilities", tint: "#278b68" },
+        { name: "ST Browser", glyph: "◎", description: "Browse the web with ST", category: "Internet", tint: "#5a9eb0" },
         { name: "About ST", glyph: "ST", description: "Version and system details", category: "Utilities", tint: "#d29a48" }
     ]
     function filteredLauncherApps() {
@@ -65,6 +66,8 @@ ApplicationWindow {
             activeApp = "Settings"
         } else if (name === "ST Store") {
             activeApp = "ST Store"
+        } else if (name === "ST Browser") {
+            activeApp = "ST Browser"
         } else {
             activeApp = "About ST"
         }
@@ -271,6 +274,7 @@ ApplicationWindow {
                     { name: "Settings", glyph: "⚙", tint: "#8a72c5" },
                     { name: "Terminal", glyph: ">_", tint: "#79d9aa" },
                     { name: "ST Store", glyph: "▣", tint: "#278b68" },
+                    { name: "ST Browser", glyph: "◎", tint: "#5a9eb0" },
                     { name: "About ST", glyph: "ST", tint: "#e8b96b" }
                 ]
 
@@ -305,8 +309,8 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store")
-                                window.activeApp = modelData.name === "ST Store" ? "ST Store" : modelData.name
+                            if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
+                                window.activeApp = modelData.name
                             else
                                 appLauncher.launch(modelData.name)
                         }
@@ -338,7 +342,8 @@ ApplicationWindow {
                         { glyph: "▤", name: "Files", tint: "#78bce9" },
                         { glyph: ">_", name: "Terminal", tint: "#d5dfea" },
                         { glyph: "⚙", name: "Settings", tint: "#8a72c5" },
-                        { glyph: "▣", name: "ST Store", tint: "#278b68" }
+                        { glyph: "▣", name: "ST Store", tint: "#278b68" },
+                        { glyph: "◎", name: "ST Browser", tint: "#5a9eb0" }
                     ]
 
                     delegate: Rectangle {
@@ -599,8 +604,10 @@ ApplicationWindow {
         Rectangle {
             visible: window.activeApp !== ""
             anchors.centerIn: parent
-            width: window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) : Math.min(560, parent.width - 80)
-            height: window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) : 360
+            width: window.activeApp === "ST Browser" ? Math.min(1120, parent.width - 36) :
+                   window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) : Math.min(560, parent.width - 80)
+            height: window.activeApp === "ST Browser" ? Math.min(720, parent.height - 60) :
+                    window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) : 360
             radius: 18
             color: "#ffffff"
             border.color: "#d1dce4"
@@ -652,7 +659,10 @@ ApplicationWindow {
                 Loader {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: window.activeApp === "ST Store" ? storeComponent : (window.activeApp === "Settings" ? settingsComponent : (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
+                    sourceComponent: window.activeApp === "ST Browser" ? browserComponent :
+                                     window.activeApp === "ST Store" ? storeComponent :
+                                     (window.activeApp === "Settings" ? settingsComponent :
+                                     (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
                 }
 
                 Component {
@@ -885,6 +895,14 @@ ApplicationWindow {
                                 onClicked: terminalInput.accepted()
                             }
                         }
+                    }
+                }
+
+                Component {
+                    id: browserComponent
+
+                    STBrowser {
+                        anchors.fill: parent
                     }
                 }
 
