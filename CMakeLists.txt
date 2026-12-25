@@ -23,6 +23,7 @@ qt_add_qml_module(st-os
         qml/Main.qml
         qml/STBrowser.qml
         qml/STFileManager.qml
+        qml/STWallpaper.qml
 )
 
 target_link_libraries(st-os PRIVATE Qt6::Quick Qt6::WebEngineQuick)
