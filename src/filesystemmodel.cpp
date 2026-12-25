@@ -199,7 +199,7 @@ bool FileSystemModel::openItem(int row)
         return false;
     }
 
-    if (info.isDir() && !info.isSymLink())
+    if (info.isDir())
         return navigate(info.absoluteFilePath());
 
     const bool opened = QDesktopServices::openUrl(QUrl::fromLocalFile(info.absoluteFilePath()));
@@ -335,6 +335,8 @@ bool FileSystemModel::paste()
         }
     } else {
         success = copyPathRecursively(sourcePath, destination);
+        if (!success)
+            removePath(destination);
     }
 
     if (!success) {
