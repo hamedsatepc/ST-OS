@@ -146,7 +146,12 @@ Item {
         target: fileManager
         function onCurrentPathChanged() {
             root.syncTabPath()
+            pathField.text = fileManager.isTrash ? "Trash" : fileManager.currentPath
             root.clearSelection()
+        }
+        function onSearchQueryChanged() {
+            if (searchField.text !== fileManager.searchQuery)
+                searchField.text = fileManager.searchQuery
         }
         function onCountChanged() {
             // A model reset can change row ordering; clear any stale row selection.
