@@ -474,7 +474,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: 8
                     Repeater {
-                        model: ["All", "System", "Utilities"]
+                        model: ["All", "System", "Utilities", "Internet"]
                         delegate: Rectangle {
                             Layout.preferredWidth: categoryLabel.implicitWidth + 24
                             height: 30
