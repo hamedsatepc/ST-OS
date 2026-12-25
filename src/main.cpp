@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QRegularExpression>
+#include "filesystemmodel.h"
 
 class AppLauncher : public QObject
 {
@@ -19,8 +20,10 @@ public:
 
     Q_INVOKABLE bool launch(const QString &appName)
     {
-        if (appName == QStringLiteral("Files"))
-            return QDesktopServices::openUrl(QUrl::fromLocalFile(QDir::homePath()));
+        if (appName == QStringLiteral("Files")) {
+            emit openAppRequested(QStringLiteral("Files"));
+            return true;
+        }
         return false;
     }
 
@@ -162,8 +165,10 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("ST");
 
     AppLauncher launcher;
+    FileSystemModel fileManager;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("appLauncher", &launcher);
+    engine.rootContext()->setContextProperty("fileManager", &fileManager);
     QObject::connect(&launcher, &AppLauncher::openAppRequested,
                      &engine, [&engine](const QString &appName) {
         const auto roots = engine.rootObjects();
