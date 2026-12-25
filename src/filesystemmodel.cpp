@@ -1011,6 +1011,14 @@ bool FileSystemModel::isProtectedPath(const QString &path) const
         if (cleanPath == root || cleanPath.startsWith(root + QLatin1Char('/')))
             return true;
     }
+
+    // Never move a mounted volume's root directory into Trash.
+    for (const QStorageInfo &volume : QStorageInfo::mountedVolumes()) {
+        if (volume.isValid() && volume.isReady()
+            && cleanPath == QDir::cleanPath(volume.rootPath()))
+            return true;
+    }
+
     return cleanPath == QStringLiteral("/home");
 }
 
