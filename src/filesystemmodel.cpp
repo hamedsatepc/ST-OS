@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <QSet>
+#include <utility>
 
 namespace {
 bool validLeafName(const QString &name)
@@ -316,6 +317,11 @@ QString FileSystemModel::standardPath(const QString &place) const
 bool FileSystemModel::openItem(int row)
 {
     return openPath(infoAt(row).absoluteFilePath());
+}
+
+QString FileSystemModel::pathAt(int row) const
+{
+    return infoAt(row).absoluteFilePath();
 }
 
 bool FileSystemModel::openPath(const QString &path)
@@ -647,103 +653,120 @@ bool FileSystemModel::movePathsToTrash(const QVariantList &paths)
 
 bool FileSystemModel::restoreItem(int row)
 {
+    const QFileInfo item = infoAt(row);
+    return restorePaths(QVariantList{item.absoluteFilePath()});
+}
+
+bool FileSystemModel::restorePaths(const QVariantList &paths)
+{
     if (!isTrash()) {
         setError(QStringLiteral("Restore is available only inside Trash."));
         return false;
     }
 
-    const QFileInfo item = infoAt(row);
-    if (!item.exists()) {
-        setError(QStringLiteral("The selected Trash item no longer exists."));
-        return false;
-    }
+    int restoredCount = 0;
+    for (const QVariant &value : paths) {
+        const QFileInfo item(value.toString());
+        if (!item.exists())
+            continue;
 
-    const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
-    QFile metadata(metadataPath);
-    if (!metadata.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        setError(QStringLiteral("Original location information is missing for this item."));
-        return false;
-    }
+        const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+        QFile metadata(metadataPath);
+        if (!metadata.open(QIODevice::ReadOnly | QIODevice::Text))
+            continue;
 
-    QString originalPath;
-    while (!metadata.atEnd()) {
-        const QString line = QString::fromUtf8(metadata.readLine()).trimmed();
-        if (line.startsWith(QStringLiteral("Path="))) {
-            originalPath = QUrl::fromPercentEncoding(line.mid(5).toUtf8());
-            break;
+        QString originalPath;
+        while (!metadata.atEnd()) {
+            const QString line = QString::fromUtf8(metadata.readLine()).trimmed();
+            if (line.startsWith(QStringLiteral("Path="))) {
+                originalPath = QUrl::fromPercentEncoding(line.mid(5).toUtf8());
+                break;
+            }
         }
-    }
-    metadata.close();
+        metadata.close();
 
-    if (originalPath.isEmpty() || !QFileInfo(originalPath).isAbsolute()) {
-        setError(QStringLiteral("Trash metadata contains an invalid original path."));
-        return false;
-    }
+        if (originalPath.isEmpty() || !QFileInfo(originalPath).isAbsolute())
+            continue;
 
-    const QFileInfo originalInfo(originalPath);
-    if (!QDir(originalInfo.absolutePath()).exists()) {
-        setError(QStringLiteral("The original parent folder no longer exists."));
-        return false;
-    }
+        const QFileInfo originalInfo(originalPath);
+        if (!QDir(originalInfo.absolutePath()).exists())
+            continue;
 
-    QString destination = originalPath;
-    if (QFileInfo::exists(destination)) {
-        const QString base = originalInfo.completeBaseName().isEmpty()
-            ? originalInfo.fileName() : originalInfo.completeBaseName();
-        const QString suffix = originalInfo.suffix();
-        int copyNumber = 1;
-        do {
-            QString candidate = base + QStringLiteral(" (restored %1)").arg(copyNumber++);
-            if (!originalInfo.isDir() && !suffix.isEmpty())
-                candidate += QLatin1Char('.') + suffix;
-            destination = QDir(originalInfo.absolutePath()).filePath(candidate);
-        } while (QFileInfo::exists(destination));
-    }
-
-    bool restored = QDir().rename(item.absoluteFilePath(), destination);
-    if (!restored) {
-        restored = copyPathRecursively(item.absoluteFilePath(), destination);
-        if (restored && !removePath(item.absoluteFilePath())) {
-            removePath(destination);
-            restored = false;
+        QString destination = originalPath;
+        if (QFileInfo::exists(destination)) {
+            const QString base = originalInfo.completeBaseName().isEmpty()
+                ? originalInfo.fileName() : originalInfo.completeBaseName();
+            const QString suffix = originalInfo.suffix();
+            int copyNumber = 1;
+            do {
+                QString candidate = base + QStringLiteral(" (restored %1)").arg(copyNumber++);
+                if (!originalInfo.isDir() && !suffix.isEmpty())
+                    candidate += QLatin1Char('.') + suffix;
+                destination = QDir(originalInfo.absolutePath()).filePath(candidate);
+            } while (QFileInfo::exists(destination));
         }
+
+        bool restored = QDir().rename(item.absoluteFilePath(), destination);
+        if (!restored) {
+            restored = copyPathRecursively(item.absoluteFilePath(), destination);
+            if (restored && !removePath(item.absoluteFilePath())) {
+                removePath(destination);
+                restored = false;
+            }
+        }
+
+        if (!restored)
+            continue;
+
+        QFile::remove(metadataPath);
+        ++restoredCount;
     }
 
-    if (!restored) {
-        setError(QStringLiteral("Could not restore this item. Check permissions and available space."));
+    if (restoredCount == 0) {
+        setError(QStringLiteral("No selected item could be restored."));
         return false;
     }
 
-    QFile::remove(metadataPath);
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("Restored to: %1").arg(destination));
+    setStatus(QStringLiteral("Restored %1 item(s).").arg(restoredCount));
     return true;
 }
 
 bool FileSystemModel::deletePermanently(int row)
+{
+    const QFileInfo item = infoAt(row);
+    return deletePathsPermanently(QVariantList{item.absoluteFilePath()});
+}
+
+bool FileSystemModel::deletePathsPermanently(const QVariantList &paths)
 {
     if (!isTrash()) {
         setError(QStringLiteral("Permanent deletion is available only inside Trash."));
         return false;
     }
 
-    const QFileInfo item = infoAt(row);
-    if (!item.exists()) {
-        setError(QStringLiteral("The selected Trash item no longer exists."));
+    int deleted = 0;
+    for (const QVariant &value : paths) {
+        const QFileInfo item(value.toString());
+        if (!item.exists())
+            continue;
+
+        const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+        if (!removePath(item.absoluteFilePath()))
+            continue;
+        QFile::remove(metadataPath);
+        ++deleted;
+    }
+
+    if (deleted == 0) {
+        setError(QStringLiteral("No selected item could be permanently deleted."));
         return false;
     }
 
-    const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
-    if (!removePath(item.absoluteFilePath())) {
-        setError(QStringLiteral("Could not permanently delete this item."));
-        return false;
-    }
-
-    QFile::remove(metadataPath);
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("Permanently deleted: %1").arg(item.fileName()));
+    setStatus(QStringLiteral("Permanently deleted %1 item(s).").arg(deleted));
     return true;
 }
 
