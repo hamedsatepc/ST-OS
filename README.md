@@ -6,7 +6,9 @@ The project uses the Linux kernel and an Ubuntu-based userspace. Its interface i
 
 ## Current status
 
-The repository contains the initial Qt 6 desktop-shell prototype. It is not yet a bootable operating-system image.
+The repository contains a Qt 6 desktop-shell prototype with the ST desktop, ST Browser, ST Store preview, ST Terminal shell, independent ST Settings screens, and an in-app ST File Manager. The File Manager supports folder navigation, search, hidden files, create/rename, copy/cut/paste, opening files with their associated applications, and Trash/restore actions.
+
+It is not yet a bootable operating-system image.
 
 ## Build the desktop prototype
 
