@@ -41,7 +41,14 @@ Item {
     }
     Shortcut {
         sequence: "Delete"
-        onActivated: if (root.selectedRow >= 0) trashDialog.open()
+        onActivated: {
+            if (root.selectedRow < 0)
+                return
+            if (fileManager.isTrash)
+                permanentDeleteDialog.open()
+            else
+                trashDialog.open()
+        }
     }
     Shortcut {
         sequence: "Alt+Up"
@@ -231,11 +238,13 @@ Item {
 
                 Button {
                     text: "+ New folder"
+                    visible: !fileManager.isTrash
                     font.pixelSize: 10
                     onClicked: newFolderDialog.open()
                 }
                 Button {
                     text: "Rename"
+                    visible: !fileManager.isTrash
                     enabled: root.selectedRow >= 0
                     font.pixelSize: 10
                     onClicked: {
@@ -245,27 +254,52 @@ Item {
                 }
                 Button {
                     text: "Copy"
+                    visible: !fileManager.isTrash
                     enabled: root.selectedRow >= 0
                     font.pixelSize: 10
                     onClicked: fileManager.copyItem(root.selectedRow)
                 }
                 Button {
                     text: "Cut"
+                    visible: !fileManager.isTrash
                     enabled: root.selectedRow >= 0
                     font.pixelSize: 10
                     onClicked: fileManager.cutItem(root.selectedRow)
                 }
                 Button {
                     text: "Paste"
+                    visible: !fileManager.isTrash
                     enabled: fileManager.clipboardHasItem
                     font.pixelSize: 10
                     onClicked: fileManager.paste()
                 }
                 Button {
                     text: "Move to Trash"
+                    visible: !fileManager.isTrash
                     enabled: root.selectedRow >= 0
                     font.pixelSize: 10
                     onClicked: trashDialog.open()
+                }
+                Button {
+                    text: "Restore"
+                    visible: fileManager.isTrash
+                    enabled: root.selectedRow >= 0
+                    font.pixelSize: 10
+                    onClicked: fileManager.restoreItem(root.selectedRow)
+                }
+                Button {
+                    text: "Delete permanently"
+                    visible: fileManager.isTrash
+                    enabled: root.selectedRow >= 0
+                    font.pixelSize: 10
+                    onClicked: permanentDeleteDialog.open()
+                }
+                Button {
+                    text: "Empty Trash"
+                    visible: fileManager.isTrash
+                    enabled: fileManager.count > 0
+                    font.pixelSize: 10
+                    onClicked: emptyTrashDialog.open()
                 }
 
                 Item { Layout.fillWidth: true }
@@ -617,6 +651,32 @@ Item {
         }
         onOpened: renameField.forceActiveFocus()
         onAccepted: fileManager.renameItem(root.selectedRow, renameField.text)
+    }
+
+    Dialog {
+        id: permanentDeleteDialog
+        title: "Delete permanently?"
+        modal: true
+        standardButtons: Dialog.Yes | Dialog.No
+        anchors.centerIn: parent
+        Label {
+            text: "Permanently delete “" + root.selectedName + "”? This cannot be undone."
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: fileManager.deletePermanently(root.selectedRow)
+    }
+
+    Dialog {
+        id: emptyTrashDialog
+        title: "Empty Trash?"
+        modal: true
+        standardButtons: Dialog.Yes | Dialog.No
+        anchors.centerIn: parent
+        Label {
+            text: "Permanently delete every item currently in Trash? This cannot be undone."
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: fileManager.emptyTrash()
     }
 
     Dialog {
