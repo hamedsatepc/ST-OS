@@ -23,10 +23,24 @@ ApplicationWindow {
     property bool startMenuOpen: false
     property string launcherSearch: ""
     property string launcherCategory: "All"
+    property string storeSearch: ""
+    property string storeCategory: "All"
+    property string selectedStoreApp: "ST Notes"
+    property string storeNotice: "Select an app to see its details."
+    property var storeLibrary: []
+    property var storeCatalog: [
+        { name: "ST Notes", category: "Productivity", description: "A lightweight space for notes, quick ideas and everyday writing.", version: "0.1.0 preview", publisher: "ST Studio", glyph: "N", tint: "#4b9b79" },
+        { name: "ST Calculator", category: "Utilities", description: "A clean calculator for everyday arithmetic and quick conversions.", version: "Planned", publisher: "ST Studio", glyph: "÷", tint: "#668fd0" },
+        { name: "ST Music", category: "Multimedia", description: "A simple music library and local audio player concept.", version: "Planned", publisher: "ST Studio", glyph: "♫", tint: "#bd83bd" },
+        { name: "ST Photos", category: "Multimedia", description: "Browse, organize and preview your image collection.", version: "Planned", publisher: "ST Studio", glyph: "▧", tint: "#d39a61" },
+        { name: "ST Browser", category: "Internet", description: "The planned web browser experience for the ST desktop.", version: "Planned", publisher: "ST Studio", glyph: "◎", tint: "#5a9eb0" },
+        { name: "ST DevTools", category: "Development", description: "A future toolkit for building and testing ST applications.", version: "Planned", publisher: "ST Studio", glyph: "</>", tint: "#7d83bb" }
+    ]
     property var launcherApps: [
         { name: "Files", glyph: "▤", description: "Browse your folders", category: "System", tint: "#5b9fd2" },
         { name: "ST Terminal", glyph: ">_", description: "Command line for ST OS", category: "System", tint: "#238b68" },
         { name: "ST Settings", glyph: "⚙", description: "Personalize your system", category: "System", tint: "#8971c5" },
+        { name: "ST Store", glyph: "▣", description: "Discover ST applications", category: "Utilities", tint: "#278b68" },
         { name: "About ST", glyph: "ST", description: "Version and system details", category: "Utilities", tint: "#d29a48" }
     ]
     function filteredLauncherApps() {
@@ -49,12 +63,48 @@ ApplicationWindow {
             activeApp = "Terminal"
         } else if (name === "ST Settings") {
             activeApp = "Settings"
+        } else if (name === "ST Store") {
+            activeApp = "ST Store"
         } else {
             activeApp = "About ST"
         }
         startMenuOpen = false
         launcherSearch = ""
         launcherCategory = "All"
+    }
+    function filteredStoreApps() {
+        var result = []
+        var q = storeSearch.trim().toLowerCase()
+        for (var i = 0; i < storeCatalog.length; ++i) {
+            var app = storeCatalog[i]
+            var matchesCategory = storeCategory === "All" || app.category === storeCategory
+            var matchesSearch = q.length === 0 || app.name.toLowerCase().indexOf(q) !== -1
+                    || app.description.toLowerCase().indexOf(q) !== -1
+                    || app.category.toLowerCase().indexOf(q) !== -1
+            if (matchesCategory && matchesSearch)
+                result.push(app)
+        }
+        return result
+    }
+    function storeAppInfo(name) {
+        for (var i = 0; i < storeCatalog.length; ++i) {
+            if (storeCatalog[i].name === name)
+                return storeCatalog[i]
+        }
+        return storeCatalog.length > 0 ? storeCatalog[0] : null
+    }
+    function storeIsSaved(name) {
+        return storeLibrary.indexOf(name) !== -1
+    }
+    function saveStoreApp(name) {
+        if (storeIsSaved(name)) {
+            storeNotice = name + " is already in your ST Library."
+            return
+        }
+        var updatedLibrary = storeLibrary.slice(0)
+        updatedLibrary.push(name)
+        storeLibrary = updatedLibrary
+        storeNotice = name + " saved to your local ST Library preview."
     }
     property string activeApp: ""
     property string settingsPage: "Appearance"
@@ -220,6 +270,7 @@ ApplicationWindow {
                     { name: "Files", glyph: "▤", tint: "#6bb8e8" },
                     { name: "Settings", glyph: "⚙", tint: "#8a72c5" },
                     { name: "Terminal", glyph: ">_", tint: "#79d9aa" },
+                    { name: "ST Store", glyph: "▣", tint: "#278b68" },
                     { name: "About ST", glyph: "ST", tint: "#e8b96b" }
                 ]
 
@@ -254,64 +305,12 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal")
-                                window.activeApp = modelData.name
+                            if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store")
+                                window.activeApp = modelData.name === "ST Store" ? "ST Store" : modelData.name
                             else
                                 appLauncher.launch(modelData.name)
                         }
                     }
-                }
-            }
-        }
-
-        // Main welcome card
-        Rectangle {
-            anchors.centerIn: parent
-            width: Math.min(500, parent.width - 250)
-            height: 250
-            radius: 24
-            color: "#ffffff"
-            border.color: "#d5e0e7"
-            opacity: 0.96
-
-            Column {
-                anchors.centerIn: parent
-                spacing: 13
-
-                Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "ST"
-                    color: "#79e0b0"
-                    font.pixelSize: 42
-                    font.bold: true
-                }
-                Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Your space. Your system."
-                    color: "#1d2b38"
-                    font.pixelSize: 23
-                    font.weight: Font.Medium
-                }
-                Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "A new desktop experience is taking shape."
-                    color: "#65798b"
-                    font.pixelSize: 12
-                }
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 138
-                    height: 3
-                    radius: 2
-                    color: "#79e0b0"
-                    opacity: 0.8
-                }
-                Label {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "LINUX FOUNDATION  ·  ST DESKTOP"
-                    color: "#748698"
-                    font.pixelSize: 9
-                    font.letterSpacing: 1.2
                 }
             }
         }
@@ -338,7 +337,8 @@ ApplicationWindow {
                         { glyph: "◈", name: "Home", tint: "#79e0b0" },
                         { glyph: "▤", name: "Files", tint: "#78bce9" },
                         { glyph: ">_", name: "Terminal", tint: "#d5dfea" },
-                        { glyph: "⚙", name: "Settings", tint: "#8a72c5" }
+                        { glyph: "⚙", name: "Settings", tint: "#8a72c5" },
+                        { glyph: "▣", name: "ST Store", tint: "#278b68" }
                     ]
 
                     delegate: Rectangle {
@@ -361,7 +361,7 @@ ApplicationWindow {
                             onClicked: {
                                 if (modelData.name === "Home")
                                     window.activeApp = ""
-                                else if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal")
+                                else if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store")
                                     window.activeApp = modelData.name
                                 else
                                     appLauncher.launch(modelData.name)
@@ -427,7 +427,7 @@ ApplicationWindow {
                     }
                     Item { Layout.fillWidth: true }
                     Label {
-                        text: "4 APPS"
+                        text: window.launcherApps.length + " APPS"
                         color: "#278b68"
                         font.pixelSize: 9
                         font.bold: true
@@ -599,8 +599,8 @@ ApplicationWindow {
         Rectangle {
             visible: window.activeApp !== ""
             anchors.centerIn: parent
-            width: Math.min(560, parent.width - 80)
-            height: 360
+            width: window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) : Math.min(560, parent.width - 80)
+            height: window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) : 360
             radius: 18
             color: "#ffffff"
             border.color: "#d1dce4"
@@ -652,7 +652,7 @@ ApplicationWindow {
                 Loader {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: window.activeApp === "Settings" ? settingsComponent : (window.activeApp === "Terminal" ? terminalComponent : genericComponent)
+                    sourceComponent: window.activeApp === "ST Store" ? storeComponent : (window.activeApp === "Settings" ? settingsComponent : (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
                 }
 
                 Component {
@@ -883,6 +883,333 @@ ApplicationWindow {
                             Button {
                                 text: "Run"
                                 onClicked: terminalInput.accepted()
+                            }
+                        }
+                    }
+                }
+
+                Component {
+                    id: storeComponent
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        spacing: 11
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Rectangle {
+                                width: 42
+                                height: 42
+                                radius: 13
+                                color: "#e3f2eb"
+                                border.color: "#c5e1d3"
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: "▣"
+                                    color: "#278b68"
+                                    font.pixelSize: 23
+                                    font.bold: true
+                                }
+                            }
+
+                            ColumnLayout {
+                                spacing: 2
+                                Label {
+                                    text: "ST Store"
+                                    color: "#1d2b38"
+                                    font.pixelSize: 21
+                                    font.bold: true
+                                }
+                                Label {
+                                    text: "Discover applications for your ST system"
+                                    color: "#718394"
+                                    font.pixelSize: 10
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Label {
+                                text: "CATALOG PREVIEW"
+                                color: "#278b68"
+                                font.pixelSize: 9
+                                font.bold: true
+                                font.letterSpacing: 1.0
+                            }
+                        }
+
+                        TextField {
+                            id: storeSearchField
+                            Layout.fillWidth: true
+                            placeholderText: "Search the ST catalog..."
+                            text: window.storeSearch
+                            onTextChanged: window.storeSearch = text
+                            color: "#263746"
+                            font.pixelSize: 12
+                            leftPadding: 38
+                            background: Rectangle {
+                                radius: 10
+                                color: "#f2f6f7"
+                                border.color: storeSearchField.activeFocus ? "#83c7ae" : "#dce6eb"
+                            }
+                            Label {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "⌕"
+                                color: "#718394"
+                                font.pixelSize: 22
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Repeater {
+                                model: ["All", "Productivity", "Utilities", "Multimedia", "Internet", "Development"]
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 29
+                                    radius: 8
+                                    color: window.storeCategory === modelData ? "#dcefe8" : "#f1f5f6"
+                                    border.color: window.storeCategory === modelData ? "#b5d9ca" : "#e2e9ed"
+                                    Label {
+                                        anchors.centerIn: parent
+                                        text: modelData
+                                        color: window.storeCategory === modelData ? "#207653" : "#65798b"
+                                        font.pixelSize: 9
+                                        font.bold: window.storeCategory === modelData
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: window.storeCategory = modelData
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 1
+                            color: "#e5ecef"
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 12
+
+                            ScrollView {
+                                id: storeScroll
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+
+                                GridLayout {
+                                    id: storeGrid
+                                    width: storeScroll.availableWidth
+                                    columns: 2
+                                    rowSpacing: 9
+                                    columnSpacing: 9
+
+                                    Repeater {
+                                        model: window.filteredStoreApps()
+                                        delegate: Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 112
+                                            radius: 12
+                                            color: window.selectedStoreApp === modelData.name ? "#eff7f3" : "#f8fafb"
+                                            border.color: window.selectedStoreApp === modelData.name ? "#acd2c1" : "#e1e9ed"
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                onClicked: window.selectedStoreApp = modelData.name
+                                            }
+
+                                            ColumnLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: 10
+                                                spacing: 5
+
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 8
+                                                    Rectangle {
+                                                        width: 34
+                                                        height: 34
+                                                        radius: 10
+                                                        color: "#ffffff"
+                                                        border.color: "#e2e9ed"
+                                                        Label {
+                                                            anchors.centerIn: parent
+                                                            text: modelData.glyph
+                                                            color: modelData.tint
+                                                            font.pixelSize: 18
+                                                            font.bold: true
+                                                        }
+                                                    }
+                                                    ColumnLayout {
+                                                        Layout.fillWidth: true
+                                                        spacing: 1
+                                                        Label {
+                                                            Layout.fillWidth: true
+                                                            text: modelData.name
+                                                            color: "#243442"
+                                                            font.pixelSize: 11
+                                                            font.bold: true
+                                                            elide: Text.ElideRight
+                                                        }
+                                                        Label {
+                                                            text: modelData.category
+                                                            color: "#7a8b98"
+                                                            font.pixelSize: 9
+                                                        }
+                                                    }
+                                                }
+
+                                                Label {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.description
+                                                    color: "#65798b"
+                                                    font.pixelSize: 9
+                                                    wrapMode: Text.WordWrap
+                                                    maximumLineCount: 2
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    Item { Layout.fillWidth: true }
+                                                    Button {
+                                                        text: window.storeIsSaved(modelData.name) ? "Saved" : "Save to Library"
+                                                        enabled: !window.storeIsSaved(modelData.name)
+                                                        font.pixelSize: 9
+                                                        onClicked: {
+                                                            window.selectedStoreApp = modelData.name
+                                                            window.saveStoreApp(modelData.name)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 222
+                                Layout.fillHeight: true
+                                radius: 13
+                                color: "#f5f8f8"
+                                border.color: "#e0e8eb"
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 13
+                                    spacing: 9
+
+                                    Label {
+                                        text: "APP DETAILS"
+                                        color: "#278b68"
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        font.letterSpacing: 1
+                                    }
+
+                                    Rectangle {
+                                        width: 48
+                                        height: 48
+                                        radius: 14
+                                        color: "#ffffff"
+                                        border.color: "#e0e8eb"
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: window.storeAppInfo(window.selectedStoreApp).glyph
+                                            color: window.storeAppInfo(window.selectedStoreApp).tint
+                                            font.pixelSize: 25
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: window.selectedStoreApp
+                                        color: "#1d2b38"
+                                        font.pixelSize: 17
+                                        font.bold: true
+                                        wrapMode: Text.WordWrap
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: window.storeAppInfo(window.selectedStoreApp).description
+                                        color: "#65798b"
+                                        font.pixelSize: 10
+                                        wrapMode: Text.WordWrap
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        height: 1
+                                        color: "#e1e9ed"
+                                    }
+
+                                    Label {
+                                        text: "Publisher"
+                                        color: "#82919c"
+                                        font.pixelSize: 9
+                                    }
+                                    Label {
+                                        text: window.storeAppInfo(window.selectedStoreApp).publisher
+                                        color: "#344858"
+                                        font.pixelSize: 10
+                                    }
+                                    Label {
+                                        text: "Version"
+                                        color: "#82919c"
+                                        font.pixelSize: 9
+                                    }
+                                    Label {
+                                        text: window.storeAppInfo(window.selectedStoreApp).version
+                                        color: "#344858"
+                                        font.pixelSize: 10
+                                    }
+
+                                    Item { Layout.fillHeight: true }
+
+                                    Button {
+                                        Layout.fillWidth: true
+                                        text: window.storeIsSaved(window.selectedStoreApp) ? "Saved to Library" : "Save to Library"
+                                        enabled: !window.storeIsSaved(window.selectedStoreApp)
+                                        onClicked: window.saveStoreApp(window.selectedStoreApp)
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: window.storeNotice
+                                        color: "#278b68"
+                                        font.pixelSize: 9
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: "ST Library: " + window.storeLibrary.length + " saved"
+                                color: "#278b68"
+                                font.pixelSize: 9
+                                font.bold: true
+                            }
+                            Item { Layout.fillWidth: true }
+                            Label {
+                                text: "Preview catalog · No package downloads yet"
+                                color: "#82919c"
+                                font.pixelSize: 9
                             }
                         }
                     }
