@@ -6,12 +6,19 @@ ApplicationWindow {
     id: window
 
     visible: true
+    visibility: Window.FullScreen
     width: 1100
     height: 700
     minimumWidth: 800
     minimumHeight: 520
     title: "ST OS"
     color: "#0b111b"
+
+    Shortcut {
+        sequence: "F11"
+        onActivated: window.visibility =
+            window.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
+    }
 
     property bool startMenuOpen: false
     property string activeApp: ""
