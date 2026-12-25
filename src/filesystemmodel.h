@@ -107,7 +107,7 @@ private:
     void setStatus(const QString &message);
     void setError(const QString &message);
     QString sizeText(qint64 bytes) const;
-    QString uniqueDestination(const QString &sourcePath) const;
+    QString uniqueDestination(const QString &sourcePath, const QString &destinationDirectory = QString()) const;
     bool copyPathRecursively(const QString &sourcePath, const QString &destinationPath) const;
     bool removePath(const QString &path) const;
     bool isProtectedPath(const QString &path) const;
