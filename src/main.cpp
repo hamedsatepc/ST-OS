@@ -1,6 +1,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QCoreApplication>
+#include <QUrl>
 
 int main(int argc, char *argv[])
 {
@@ -11,7 +12,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("ST");
 
     QQmlApplicationEngine engine;
-    engine.loadFromModule("STOS", "Main");
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/STOS/qml/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {
         return 1;
