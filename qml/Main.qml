@@ -175,7 +175,12 @@ ApplicationWindow {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: window.activeApp = modelData.name
+                        onClicked: {
+                            if (modelData.name === "About ST")
+                                window.activeApp = modelData.name
+                            else
+                                appLauncher.launch(modelData.name)
+                        }
                     }
                 }
             }
@@ -278,8 +283,10 @@ ApplicationWindow {
                             onClicked: {
                                 if (modelData.name === "Home")
                                     window.activeApp = ""
-                                else
+                                else if (modelData.name === "About ST")
                                     window.activeApp = modelData.name
+                                else
+                                    appLauncher.launch(modelData.name)
                             }
                         }
                     }
@@ -365,7 +372,10 @@ ApplicationWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             onClicked: {
-                                window.activeApp = modelData
+                                if (modelData === "About ST")
+                                    window.activeApp = modelData
+                                else
+                                    appLauncher.launch(modelData)
                                 window.startMenuOpen = false
                             }
                         }
