@@ -120,6 +120,11 @@ Item {
                         color: index === browser.currentTab ? "#ffffff" : "#e4e9ec"
                         border.color: index === browser.currentTab ? "#dce4e8" : "transparent"
 
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: browser.currentTab = index
+                        }
+
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -143,10 +148,7 @@ Item {
                             }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: browser.currentTab = index
-                        }
+
                     }
                 }
 
