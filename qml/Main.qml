@@ -12,7 +12,7 @@ ApplicationWindow {
     minimumWidth: 800
     minimumHeight: 520
     title: "ST OS"
-    color: "#0b111b"
+    color: "#f4f7f9"
 
     Shortcut {
         sequence: "F11"
@@ -39,9 +39,9 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#14253a" }
-            GradientStop { position: 0.52; color: "#101a2b" }
-            GradientStop { position: 1.0; color: "#080e18" }
+            GradientStop { position: 0.0; color: "#f5f8fa" }
+            GradientStop { position: 0.52; color: "#edf2f5" }
+            GradientStop { position: 1.0; color: "#e5edf2" }
         }
 
         // Ambient wallpaper shapes
@@ -51,7 +51,7 @@ ApplicationWindow {
             radius: 260
             x: parent.width * 0.48
             y: -250
-            color: "#183e50"
+            color: "#dcefe8"
             opacity: 0.22
         }
         Rectangle {
@@ -60,7 +60,7 @@ ApplicationWindow {
             radius: 210
             x: -180
             y: parent.height * 0.48
-            color: "#25446a"
+            color: "#e4eaf5"
             opacity: 0.18
         }
 
@@ -71,7 +71,7 @@ ApplicationWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             height: 42
-            color: "#101a28"
+            color: "#ffffff"
             opacity: 0.94
 
             RowLayout {
@@ -88,13 +88,13 @@ ApplicationWindow {
                 }
                 Label {
                     text: "ST OS"
-                    color: "#eaf2fb"
+                    color: "#243442"
                     font.pixelSize: 12
                     font.bold: true
                 }
                 Label {
                     text: "DESKTOP PREVIEW"
-                    color: "#8295aa"
+                    color: "#718394"
                     font.pixelSize: 10
                     font.letterSpacing: 1.4
                 }
@@ -107,7 +107,7 @@ ApplicationWindow {
                 }
                 Label {
                     text: window.clockText + "   " + window.dateText
-                    color: "#dce7f3"
+                    color: "#263746"
                     font.pixelSize: 11
                 }
             }
@@ -121,13 +121,13 @@ ApplicationWindow {
 
             Label {
                 text: "Good day."
-                color: "#f0f5fb"
+                color: "#1d2b38"
                 font.pixelSize: 34
                 font.weight: Font.Light
             }
             Label {
                 text: "Welcome to your workspace."
-                color: "#9db0c5"
+                color: "#687b8d"
                 font.pixelSize: 13
             }
         }
@@ -141,7 +141,7 @@ ApplicationWindow {
             Repeater {
                 model: [
                     { name: "Files", glyph: "▤", tint: "#6bb8e8" },
-                    { name: "Settings", glyph: "⚙", tint: "#b7a0ed" },
+                    { name: "Settings", glyph: "⚙", tint: "#8a72c5" },
                     { name: "Terminal", glyph: ">_", tint: "#79d9aa" },
                     { name: "About ST", glyph: "ST", tint: "#e8b96b" }
                 ]
@@ -155,8 +155,8 @@ ApplicationWindow {
                         width: 48
                         height: 48
                         radius: 15
-                        color: "#24364a"
-                        border.color: "#3b536d"
+                        color: "#ffffff"
+                        border.color: "#d5e0e7"
 
                         Label {
                             anchors.centerIn: parent
@@ -171,13 +171,13 @@ ApplicationWindow {
                         anchors.topMargin: 53
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: modelData.name
-                        color: "#dce7f3"
+                        color: "#263746"
                         font.pixelSize: 11
                     }
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (modelData.name === "About ST" || modelData.name === "Settings")
+                            if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal")
                                 window.activeApp = modelData.name
                             else
                                 appLauncher.launch(modelData.name)
@@ -193,8 +193,8 @@ ApplicationWindow {
             width: Math.min(500, parent.width - 250)
             height: 250
             radius: 24
-            color: "#18283a"
-            border.color: "#344b63"
+            color: "#ffffff"
+            border.color: "#d5e0e7"
             opacity: 0.96
 
             Column {
@@ -211,14 +211,14 @@ ApplicationWindow {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Your space. Your system."
-                    color: "#f1f6fc"
+                    color: "#1d2b38"
                     font.pixelSize: 23
                     font.weight: Font.Medium
                 }
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "A new desktop experience is taking shape."
-                    color: "#a6b8cb"
+                    color: "#65798b"
                     font.pixelSize: 12
                 }
                 Rectangle {
@@ -232,7 +232,7 @@ ApplicationWindow {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "LINUX FOUNDATION  ·  ST DESKTOP"
-                    color: "#7f96ad"
+                    color: "#748698"
                     font.pixelSize: 9
                     font.letterSpacing: 1.2
                 }
@@ -248,8 +248,8 @@ ApplicationWindow {
             width: 350
             height: 62
             radius: 20
-            color: "#18283a"
-            border.color: "#3a5068"
+            color: "#ffffff"
+            border.color: "#d3dee6"
             opacity: 0.97
 
             Row {
@@ -261,14 +261,14 @@ ApplicationWindow {
                         { glyph: "◈", name: "Home", tint: "#79e0b0" },
                         { glyph: "▤", name: "Files", tint: "#78bce9" },
                         { glyph: ">_", name: "Terminal", tint: "#d5dfea" },
-                        { glyph: "⚙", name: "Settings", tint: "#b7a0ed" }
+                        { glyph: "⚙", name: "Settings", tint: "#8a72c5" }
                     ]
 
                     delegate: Rectangle {
                         width: 43
                         height: 43
                         radius: 13
-                        color: dockMouse.containsMouse ? "#30465d" : "#22364b"
+                        color: dockMouse.containsMouse ? "#e4edf1" : "#edf2f5"
 
                         Label {
                             anchors.centerIn: parent
@@ -284,7 +284,7 @@ ApplicationWindow {
                             onClicked: {
                                 if (modelData.name === "Home")
                                     window.activeApp = ""
-                                else if (modelData.name === "About ST" || modelData.name === "Settings")
+                                else if (modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal")
                                     window.activeApp = modelData.name
                                 else
                                     appLauncher.launch(modelData.name)
@@ -304,13 +304,13 @@ ApplicationWindow {
             width: 44
             height: 44
             radius: 14
-            color: window.startMenuOpen ? "#315b55" : "#20364a"
-            border.color: "#52746f"
+            color: window.startMenuOpen ? "#315b55" : "#e8eff3"
+            border.color: "#a8cfc0"
 
             Label {
                 anchors.centerIn: parent
                 text: "ST"
-                color: "#85e6b8"
+                color: "#278b68"
                 font.pixelSize: 15
                 font.bold: true
             }
@@ -330,8 +330,8 @@ ApplicationWindow {
             width: 270
             height: 300
             radius: 18
-            color: "#172638"
-            border.color: "#3a526a"
+            color: "#ffffff"
+            border.color: "#d4dfe6"
             z: 5
 
             ColumnLayout {
@@ -341,13 +341,13 @@ ApplicationWindow {
 
                 Label {
                     text: "ST Launcher"
-                    color: "#f0f5fb"
+                    color: "#1d2b38"
                     font.pixelSize: 19
                     font.bold: true
                 }
                 Label {
                     text: "Your applications"
-                    color: "#8fa5bb"
+                    color: "#718394"
                     font.pixelSize: 11
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#34485e" }
@@ -358,14 +358,14 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         height: 38
                         radius: 9
-                        color: launcherMouse.containsMouse ? "#2a4057" : "transparent"
+                        color: launcherMouse.containsMouse ? "#eaf1f4" : "transparent"
 
                         Label {
                             anchors.left: parent.left
                             anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData
-                            color: "#dce7f3"
+                            color: "#263746"
                             font.pixelSize: 12
                         }
                         MouseArea {
@@ -373,7 +373,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             onClicked: {
-                                if (modelData === "About ST" || modelData === "Settings")
+                                if (modelData === "About ST" || modelData === "Settings" || modelData === "Terminal")
                                     window.activeApp = modelData
                                 else
                                     appLauncher.launch(modelData)
@@ -385,7 +385,7 @@ ApplicationWindow {
                 Item { Layout.fillHeight: true }
                 Label {
                     text: "ST OS  ·  Developer Preview"
-                    color: "#7890a8"
+                    color: "#748698"
                     font.pixelSize: 9
                 }
             }
@@ -398,8 +398,8 @@ ApplicationWindow {
             width: Math.min(560, parent.width - 80)
             height: 360
             radius: 18
-            color: "#172638"
-            border.color: "#49627b"
+            color: "#ffffff"
+            border.color: "#d1dce4"
             z: 10
 
             ColumnLayout {
@@ -409,7 +409,7 @@ ApplicationWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 48
-                    color: "#20344a"
+                    color: "#eaf0f4"
                     radius: 18
 
                     RowLayout {
@@ -419,7 +419,7 @@ ApplicationWindow {
 
                         Label {
                             text: window.activeApp
-                            color: "#f0f5fb"
+                            color: "#1d2b38"
                             font.pixelSize: 14
                             font.bold: true
                         }
@@ -428,7 +428,7 @@ ApplicationWindow {
                             width: 28
                             height: 28
                             radius: 8
-                            color: closeMouse.containsMouse ? "#a84d5a" : "#344b61"
+                            color: closeMouse.containsMouse ? "#d96c76" : "#344b61"
                             Label {
                                 anchors.centerIn: parent
                                 text: "×"
@@ -448,7 +448,7 @@ ApplicationWindow {
                 Loader {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: window.activeApp === "Settings" ? settingsComponent : genericComponent
+                    sourceComponent: window.activeApp === "Settings" ? settingsComponent : (window.activeApp === "Terminal" ? terminalComponent : genericComponent)
                 }
 
                 Component {
@@ -479,15 +479,15 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     height: 36
                                     radius: 9
-                                    color: window.settingsPage === modelData ? "#29465a" : "transparent"
-                                    border.color: window.settingsPage === modelData ? "#52758a" : "transparent"
+                                    color: window.settingsPage === modelData ? "#dceee8" : "transparent"
+                                    border.color: window.settingsPage === modelData ? "#a6cfc0" : "transparent"
 
                                     Label {
                                         anchors.left: parent.left
                                         anchors.leftMargin: 11
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData
-                                        color: window.settingsPage === modelData ? "#f0f5fb" : "#a8bbce"
+                                        color: window.settingsPage === modelData ? "#1d2b38" : "#65798b"
                                         font.pixelSize: 11
                                     }
 
@@ -500,7 +500,7 @@ ApplicationWindow {
                             Item { Layout.fillHeight: true }
                             Label {
                                 text: "ST OS  ·  0.1.0"
-                                color: "#71879d"
+                                color: "#788b9b"
                                 font.pixelSize: 9
                             }
                         }
@@ -508,7 +508,7 @@ ApplicationWindow {
                         Rectangle {
                             Layout.fillHeight: true
                             width: 1
-                            color: "#344b63"
+                            color: "#d5e0e7"
                         }
 
                         ColumnLayout {
@@ -518,7 +518,7 @@ ApplicationWindow {
 
                             Label {
                                 text: window.settingsPage
-                                color: "#f0f5fb"
+                                color: "#1d2b38"
                                 font.pixelSize: 23
                                 font.bold: true
                             }
@@ -526,7 +526,7 @@ ApplicationWindow {
                             Label {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
-                                color: "#a8bbce"
+                                color: "#65798b"
                                 font.pixelSize: 12
                                 text: window.settingsPage === "Appearance" ? "Personalize the look and feel of ST OS." :
                                       window.settingsPage === "Display" ? "Display preferences for the ST desktop." :
@@ -540,8 +540,8 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 height: 74
                                 radius: 11
-                                color: "#20344a"
-                                border.color: "#344b63"
+                                color: "#eaf0f4"
+                                border.color: "#d5e0e7"
 
                                 Column {
                                     anchors.left: parent.left
@@ -555,7 +555,7 @@ ApplicationWindow {
                                               window.settingsPage === "Sound" ? "Audio devices" :
                                               window.settingsPage === "Network" ? "Connection manager" :
                                               window.settingsPage === "System" ? "Operating system" : "Version"
-                                        color: "#eaf2fb"
+                                        color: "#243442"
                                         font.pixelSize: 12
                                         font.bold: true
                                     }
@@ -566,7 +566,7 @@ ApplicationWindow {
                                               window.settingsPage === "Network" ? "Network controls are planned." :
                                               window.settingsPage === "System" ? "Linux foundation  ·  ST desktop shell" :
                                               "ST OS Developer Preview 0.1.0"
-                                        color: "#91a7bc"
+                                        color: "#687d8f"
                                         font.pixelSize: 10
                                     }
                                 }
@@ -578,8 +578,105 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: "This is the independent ST Settings interface. These are currently preview screens; hardware and system-level controls will be connected to ST OS services in later development."
-                                color: "#71879d"
+                                color: "#788b9b"
                                 font.pixelSize: 9
+                            }
+                        }
+                    }
+                }
+
+                Component {
+                    id: terminalComponent
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 9
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                text: "ST TERMINAL"
+                                color: "#278b68"
+                                font.pixelSize: 10
+                                font.bold: true
+                                font.letterSpacing: 1.2
+                            }
+                            Item { Layout.fillWidth: true }
+                            Label {
+                                text: "BASH  ·  LOCAL SESSION"
+                                color: "#748698"
+                                font.pixelSize: 9
+                            }
+                        }
+
+                        TextArea {
+                            id: terminalOutput
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            readOnly: true
+                            selectByMouse: true
+                            wrapMode: TextEdit.Wrap
+                            color: "#263746"
+                            selectionColor: "#c5e8dc"
+                            selectedTextColor: "#1d2b38"
+                            font.family: "monospace"
+                            font.pixelSize: 11
+                            text: "ST Terminal 0.1.0\nBasic command console\nType help or a Linux command to begin.\n\n"
+                            background: Rectangle {
+                                color: "#f4f7f9"
+                                radius: 9
+                                border.color: "#d5e0e7"
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 7
+
+                            Label {
+                                text: appLauncher.currentPath() + "  $"
+                                color: "#278b68"
+                                font.family: "monospace"
+                                font.pixelSize: 10
+                            }
+
+                            TextField {
+                                id: terminalInput
+                                Layout.fillWidth: true
+                                placeholderText: "Enter command..."
+                                color: "#263746"
+                                font.family: "monospace"
+                                font.pixelSize: 11
+                                onAccepted: {
+                                    var command = text.trim()
+                                    if (command.length > 0) {
+                                        terminalOutput.text += appLauncher.currentPath() + " $ " + command + "\n"
+                                        if (command === "clear") {
+                                            terminalOutput.text = ""
+                                        } else if (command === "exit") {
+                                            window.activeApp = ""
+                                        } else if (command === "help") {
+                                            terminalOutput.text += "Commands run through the system shell.\nBuilt-ins: cd, clear, exit, help\n"
+                                        } else {
+                                            var result = appLauncher.runCommand(command)
+                                            if (result.length > 0)
+                                                terminalOutput.text += result
+                                        }
+                                        terminalOutput.cursorPosition = terminalOutput.length
+                                    }
+                                    text = ""
+                                }
+                                background: Rectangle {
+                                    color: "#ffffff"
+                                    radius: 8
+                                    border.color: "#cbd8e0"
+                                }
+                            }
+
+                            Button {
+                                text: "Run"
+                                onClicked: terminalInput.accepted()
                             }
                         }
                     }
@@ -595,14 +692,14 @@ ApplicationWindow {
 
                         Label {
                             text: window.activeApp
-                            color: "#f0f5fb"
+                            color: "#1d2b38"
                             font.pixelSize: 26
                             font.bold: true
                         }
                         Label {
                             Layout.fillWidth: true
                             text: "This application is part of the ST OS desktop prototype. Its full functionality will be developed in a later milestone."
-                            color: "#a8bbce"
+                            color: "#65798b"
                             font.pixelSize: 13
                             wrapMode: Text.WordWrap
                         }
