@@ -117,6 +117,8 @@ Item {
     }
 
     function displayPath(path) {
+        if (path === "st-trash:///")
+            return "Trash"
         if (path === "/")
             return "File System"
         var parts = path.split("/")
@@ -417,14 +419,14 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 7
                     anchors.rightMargin: 7
-                    text: fileManager.currentPath
+                    text: fileManager.isTrash ? "Trash" : fileManager.currentPath
                     placeholderText: "Folder path"
                     color: "#344650"
                     font.pixelSize: 10
                     selectByMouse: true
                     verticalAlignment: TextInput.AlignVCenter
                     background: Item {}
-                    onAccepted: fileManager.navigate(text)
+                    onAccepted: fileManager.navigate(text.trim())
                 }
             }
 
