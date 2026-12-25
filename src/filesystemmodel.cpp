@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <QSet>
 #include <utility>
+#include <unistd.h>
 
 namespace {
 bool validLeafName(const QString &name)
@@ -173,11 +174,11 @@ QString FileSystemModel::errorMessage() const { return m_errorMessage; }
 int FileSystemModel::count() const { return m_entries.size(); }
 bool FileSystemModel::canGoUp() const
 {
-    return QDir(m_currentPath).absolutePath() != QDir(m_currentPath).rootPath();
+    return !isTrash() && QDir(m_currentPath).absolutePath() != QDir(m_currentPath).rootPath();
 }
 bool FileSystemModel::isTrash() const
 {
-    return QDir::cleanPath(m_currentPath) == QDir::cleanPath(trashFilesPath());
+    return m_currentPath == trashVirtualPath();
 }
 bool FileSystemModel::clipboardHasItem() const { return !m_clipboardPaths.isEmpty(); }
 QString FileSystemModel::clipboardAction() const
@@ -257,6 +258,19 @@ void FileSystemModel::setSortMode(const QString &mode)
 
 bool FileSystemModel::navigate(const QString &path)
 {
+    if (path == trashVirtualPath()
+        || path.compare(QStringLiteral("Trash"), Qt::CaseInsensitive) == 0) {
+        if (m_currentPath != trashVirtualPath()) {
+            m_currentPath = trashVirtualPath();
+            m_searchQuery.clear();
+            emit searchQueryChanged();
+            emit currentPathChanged();
+        }
+        setError(QString());
+        reloadEntries();
+        return true;
+    }
+
     const QString cleaned = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
     const QFileInfo target(cleaned);
     if (!target.exists() || !target.isDir()) {
@@ -283,6 +297,8 @@ bool FileSystemModel::goHome() { return navigate(m_homePath); }
 
 bool FileSystemModel::goUp()
 {
+    if (isTrash())
+        return false;
     const QString parent = QDir(m_currentPath).absoluteFilePath(QStringLiteral(".."));
     if (parent == m_currentPath)
         return false;
@@ -302,7 +318,7 @@ QString FileSystemModel::standardPath(const QString &place) const
     if (place.compare(QStringLiteral("Root"), Qt::CaseInsensitive) == 0)
         return QStringLiteral("/");
     if (place.compare(QStringLiteral("Trash"), Qt::CaseInsensitive) == 0)
-        return trashFilesPath();
+        return trashVirtualPath();
 
     QStandardPaths::StandardLocation location = QStandardPaths::HomeLocation;
     if (place == QStringLiteral("Desktop")) location = QStandardPaths::DesktopLocation;
@@ -333,8 +349,13 @@ bool FileSystemModel::openPath(const QString &path)
         setError(QStringLiteral("The selected item no longer exists."));
         return false;
     }
-    if (info.isDir())
+    if (info.isDir()) {
+        if (isTrash()) {
+            setError(QStringLiteral("Restore this folder before browsing its contents."));
+            return false;
+        }
         return navigate(info.absoluteFilePath());
+    }
 
     const bool opened = QDesktopServices::openUrl(QUrl::fromLocalFile(info.absoluteFilePath()));
     if (!opened)
@@ -634,29 +655,62 @@ bool FileSystemModel::movePathsToTrash(const QVariantList &paths)
         return false;
     }
 
+    const QStorageInfo homeStorage(m_homePath);
+    const QString homeVolumeRoot = QDir::cleanPath(homeStorage.rootPath());
+    const QString volumeTrashName = QStringLiteral(".Trash-%1").arg(static_cast<qulonglong>(::getuid()));
+    const QFileDevice::Permissions privatePermissions =
+        QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+
     int moved = 0;
+    int failed = 0;
+
     for (const QVariant &value : paths) {
         const QFileInfo info(value.toString());
-        if (!info.exists() || isProtectedPath(info.absoluteFilePath()))
+        if (!info.exists() || isProtectedPath(info.absoluteFilePath())) {
+            ++failed;
             continue;
+        }
 
         const QString sourcePath = info.absoluteFilePath();
-        const QString trashRoot = QDir::cleanPath(trashFilesPath());
-        const QString sourceClean = QDir::cleanPath(sourcePath);
-        if (sourceClean == trashRoot || sourceClean.startsWith(trashRoot + QLatin1Char('/')))
-            continue;
+        QString filesDirectory = trashFilesPath();
+        QString infoDirectory = trashInfoPath();
 
-        const QString destination = uniqueDestination(sourcePath, trashFilesPath());
-        const QString metadataPath = QDir(trashInfoPath())
+        const QStorageInfo sourceStorage(info.absolutePath());
+        if (!sourceStorage.isValid() || !sourceStorage.isReady()) {
+            ++failed;
+            continue;
+        }
+
+        const QString sourceVolumeRoot = QDir::cleanPath(sourceStorage.rootPath());
+        if (!homeVolumeRoot.isEmpty() && sourceVolumeRoot != homeVolumeRoot) {
+            const QString volumeTrashRoot = QDir(sourceVolumeRoot).filePath(volumeTrashName);
+            filesDirectory = QDir(volumeTrashRoot).filePath(QStringLiteral("files"));
+            infoDirectory = QDir(volumeTrashRoot).filePath(QStringLiteral("info"));
+
+            if (!QDir().mkpath(filesDirectory) || !QDir().mkpath(infoDirectory)) {
+                ++failed;
+                continue;
+            }
+
+            QFile::setPermissions(volumeTrashRoot, privatePermissions);
+            QFile::setPermissions(filesDirectory, privatePermissions);
+            QFile::setPermissions(infoDirectory, privatePermissions);
+        }
+
+        const QString destination = uniqueDestination(sourcePath, filesDirectory);
+        const QString metadataPath = QDir(infoDirectory)
             .filePath(QFileInfo(destination).fileName() + QStringLiteral(".trashinfo"));
 
         QFile metadata(metadataPath);
-        if (!metadata.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Text))
+        if (!metadata.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Text)) {
+            ++failed;
             continue;
+        }
 
         QTextStream metadataStream(&metadata);
         metadataStream << "[Trash Info]\n";
-        metadataStream << "Path=" << QString::fromLatin1(QUrl::toPercentEncoding(sourcePath)) << "\n";
+        metadataStream << "Path=" << QString::fromLatin1(
+            QUrl::toPercentEncoding(sourcePath, QByteArray("/"))) << "\n";
         metadataStream << "DeletionDate="
                        << QDateTime::currentDateTime().toString(Qt::ISODate) << "\n";
         metadataStream.flush();
@@ -664,31 +718,29 @@ bool FileSystemModel::movePathsToTrash(const QVariantList &paths)
         metadata.close();
         if (!metadataReady) {
             QFile::remove(metadataPath);
+            ++failed;
             continue;
         }
 
-        bool success = QDir().rename(sourcePath, destination);
-        if (!success) {
-            success = copyPathRecursively(sourcePath, destination);
-            if (success && !removePath(sourcePath)) {
-                removePath(destination);
-                success = false;
-            }
-        }
-
-        if (success)
-            ++moved;
-        else
+        // The per-volume Trash directory is on the source filesystem.
+        if (!QDir().rename(sourcePath, destination)) {
             QFile::remove(metadataPath);
+            ++failed;
+            continue;
+        }
+        ++moved;
     }
 
     if (moved == 0) {
-        setError(QStringLiteral("No selected item could be moved to ST Trash."));
+        setError(QStringLiteral("No selected item could be moved to Trash. Check volume permissions."));
         return false;
     }
+
     setError(QString());
     reloadEntries();
-    setStatus(QStringLiteral("Moved %1 item(s) to ST Trash.").arg(moved));
+    setStatus(failed > 0
+        ? QStringLiteral("Moved %1 item(s) to Trash; %2 could not be moved.").arg(moved).arg(failed)
+        : QStringLiteral("Moved %1 item(s) to Trash.").arg(moved));
     emit storageVolumesChanged();
     return true;
 }
@@ -712,7 +764,8 @@ bool FileSystemModel::restorePaths(const QVariantList &paths)
         if (!item.exists())
             continue;
 
-        const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+        const QString metadataPath = QDir(trashInfoPathForItem(item.absoluteFilePath()))
+            .filePath(item.fileName() + QStringLiteral(".trashinfo"));
         QFile metadata(metadataPath);
         if (!metadata.open(QIODevice::ReadOnly | QIODevice::Text))
             continue;
@@ -794,7 +847,8 @@ bool FileSystemModel::deletePathsPermanently(const QVariantList &paths)
         if (!item.exists())
             continue;
 
-        const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
+        const QString metadataPath = QDir(trashInfoPathForItem(item.absoluteFilePath()))
+        .filePath(item.fileName() + QStringLiteral(".trashinfo"));
         if (!removePath(item.absoluteFilePath()))
             continue;
         QFile::remove(metadataPath);
@@ -819,15 +873,18 @@ bool FileSystemModel::emptyTrash()
         return false;
     }
 
-    const QFileInfoList items = QDir(trashFilesPath()).entryInfoList(
-        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     int deleted = 0;
-    for (const QFileInfo &item : items) {
-        if (!removePath(item.absoluteFilePath()))
-            continue;
-        const QString metadataPath = QDir(trashInfoPath()).filePath(item.fileName() + QStringLiteral(".trashinfo"));
-        QFile::remove(metadataPath);
-        ++deleted;
+    for (const QString &filesDirectory : trashFilesDirectories()) {
+        const QFileInfoList items = QDir(filesDirectory).entryInfoList(
+            QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+        for (const QFileInfo &item : items) {
+            if (!removePath(item.absoluteFilePath()))
+                continue;
+            const QString metadataPath = QDir(trashInfoPathForItem(item.absoluteFilePath()))
+                .filePath(item.fileName() + QStringLiteral(".trashinfo"));
+            QFile::remove(metadataPath);
+            ++deleted;
+        }
     }
 
     setError(QString());
@@ -965,11 +1022,20 @@ QFileInfo FileSystemModel::infoAt(int row) const
 
 QFileInfoList FileSystemModel::fileInfoList(const QString &path) const
 {
-    QDir directory(path);
     QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable;
     if (m_showHidden)
         filters |= QDir::Hidden | QDir::System;
-    QFileInfoList entries = directory.entryInfoList(filters, QDir::NoSort);
+
+    QFileInfoList entries;
+    if (path == trashVirtualPath()) {
+        for (const QString &directoryPath : trashFilesDirectories()) {
+            const QFileInfoList volumeEntries = QDir(directoryPath).entryInfoList(filters, QDir::NoSort);
+            for (const QFileInfo &entry : volumeEntries)
+                entries.append(entry);
+        }
+    } else {
+        entries = QDir(path).entryInfoList(filters, QDir::NoSort);
+    }
 
     std::stable_sort(entries.begin(), entries.end(), [this](const QFileInfo &left, const QFileInfo &right) {
         if (left.isDir() != right.isDir())
@@ -990,14 +1056,16 @@ QFileInfoList FileSystemModel::fileInfoList(const QString &path) const
 
 void FileSystemModel::reloadEntries()
 {
-    QDir directory(m_currentPath);
-    if (!directory.exists() || !directory.isReadable()) {
-        beginResetModel();
-        m_entries.clear();
-        endResetModel();
-        emit countChanged();
-        setError(QStringLiteral("Cannot read this folder."));
-        return;
+    if (!isTrash()) {
+        QDir directory(m_currentPath);
+        if (!directory.exists() || !directory.isReadable()) {
+            beginResetModel();
+            m_entries.clear();
+            endResetModel();
+            emit countChanged();
+            setError(QStringLiteral("Cannot read this folder."));
+            return;
+        }
     }
 
     setError(QString());
@@ -1015,4 +1083,54 @@ void FileSystemModel::reloadEntries()
     endResetModel();
     emit countChanged();
     setStatus(QStringLiteral("%1 items").arg(m_entries.size()));
+}
+
+
+QString FileSystemModel::trashVirtualPath() const
+{
+    return QStringLiteral("st-trash:///");
+}
+
+QString FileSystemModel::trashFilesPath() const
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+        .filePath(QStringLiteral("Trash/files"));
+}
+
+QString FileSystemModel::trashInfoPath() const
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+        .filePath(QStringLiteral("Trash/info"));
+}
+
+QString FileSystemModel::trashInfoPathForItem(const QString &itemPath) const
+{
+    const QString filesDirectory = QFileInfo(itemPath).absolutePath();
+    return QDir::cleanPath(QDir(filesDirectory).filePath(QStringLiteral("../info")));
+}
+
+QStringList FileSystemModel::trashFilesDirectories() const
+{
+    QStringList result;
+    result.append(trashFilesPath());
+
+    const QStorageInfo homeStorage(m_homePath);
+    const QString homeRoot = QDir::cleanPath(homeStorage.rootPath());
+    const QString volumeTrashName = QStringLiteral(".Trash-%1").arg(static_cast<qulonglong>(::getuid()));
+
+    for (const QStorageInfo &volume : QStorageInfo::mountedVolumes()) {
+        if (!volume.isValid() || !volume.isReady())
+            continue;
+
+        const QString root = QDir::cleanPath(volume.rootPath());
+        if (root.isEmpty() || root == homeRoot)
+            continue;
+
+        const QString filesPath = QDir(QDir(root).filePath(volumeTrashName))
+            .filePath(QStringLiteral("files"));
+        if (QFileInfo(filesPath).isDir() && !result.contains(filesPath))
+            result.append(filesPath);
+    }
+
+    return result;
 }
