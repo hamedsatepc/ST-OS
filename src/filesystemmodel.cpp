@@ -238,8 +238,8 @@ bool FileSystemModel::createFolder(const QString &name)
         return false;
     }
     setError(QString());
-    setStatus(QStringLiteral("Created folder: %1").arg(cleanName));
     reloadEntries();
+    setStatus(QStringLiteral("Created folder: %1").arg(cleanName));
     return true;
 }
 
@@ -270,8 +270,8 @@ bool FileSystemModel::renameItem(int row, const QString &newName)
     }
 
     setError(QString());
-    setStatus(QStringLiteral("Renamed to %1").arg(cleanName));
     reloadEntries();
+    setStatus(QStringLiteral("Renamed to %1").arg(cleanName));
     return true;
 }
 
@@ -353,10 +353,10 @@ bool FileSystemModel::paste()
     }
 
     setError(QString());
+    reloadEntries();
     setStatus(QStringLiteral("%1 completed: %2")
                   .arg(wasCut ? QStringLiteral("Move") : QStringLiteral("Copy"))
                   .arg(QFileInfo(destination).fileName()));
-    reloadEntries();
     return true;
 }
 
@@ -393,8 +393,8 @@ bool FileSystemModel::moveToTrash(int row)
     }
 
     setError(QString());
-    setStatus(QStringLiteral("Moved to Trash: %1").arg(info.fileName()));
     reloadEntries();
+    setStatus(QStringLiteral("Moved to Trash: %1").arg(info.fileName()));
     return true;
 }
 
