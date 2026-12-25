@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include <QtWebEngineQuick/qtwebenginequickglobal.h>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QCoreApplication>
@@ -153,6 +154,8 @@ private:
 
 int main(int argc, char *argv[])
 {
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
     QCoreApplication::setApplicationName("ST OS");
     QCoreApplication::setApplicationVersion("0.1.0");
