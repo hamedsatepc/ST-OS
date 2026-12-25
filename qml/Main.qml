@@ -22,6 +22,7 @@ ApplicationWindow {
 
     property bool startMenuOpen: false
     property string activeApp: ""
+    property string settingsPage: "Appearance"
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property string dateText: Qt.formatDateTime(new Date(), "ddd, dd MMM")
 
@@ -176,7 +177,7 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (modelData.name === "About ST")
+                            if (modelData.name === "About ST" || modelData.name === "Settings")
                                 window.activeApp = modelData.name
                             else
                                 appLauncher.launch(modelData.name)
@@ -283,7 +284,7 @@ ApplicationWindow {
                             onClicked: {
                                 if (modelData.name === "Home")
                                     window.activeApp = ""
-                                else if (modelData.name === "About ST")
+                                else if (modelData.name === "About ST" || modelData.name === "Settings")
                                     window.activeApp = modelData.name
                                 else
                                     appLauncher.launch(modelData.name)
@@ -372,7 +373,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             onClicked: {
-                                if (modelData === "About ST")
+                                if (modelData === "About ST" || modelData === "Settings")
                                     window.activeApp = modelData
                                 else
                                     appLauncher.launch(modelData)
@@ -444,31 +445,174 @@ ApplicationWindow {
                     }
                 }
 
-                ColumnLayout {
+                Loader {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.margins: 24
-                    spacing: 12
+                    sourceComponent: window.activeApp === "Settings" ? settingsComponent : genericComponent
+                }
 
-                    Label {
-                        text: window.activeApp
-                        color: "#f0f5fb"
-                        font.pixelSize: 26
-                        font.bold: true
+                Component {
+                    id: settingsComponent
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        spacing: 18
+
+                        ColumnLayout {
+                            Layout.preferredWidth: 170
+                            Layout.fillHeight: true
+                            spacing: 7
+
+                            Label {
+                                text: "ST SETTINGS"
+                                color: "#79e0b0"
+                                font.pixelSize: 10
+                                font.bold: true
+                                font.letterSpacing: 1.2
+                            }
+
+                            Repeater {
+                                model: ["Appearance", "Display", "Sound", "Network", "System", "About ST"]
+
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 36
+                                    radius: 9
+                                    color: window.settingsPage === modelData ? "#29465a" : "transparent"
+                                    border.color: window.settingsPage === modelData ? "#52758a" : "transparent"
+
+                                    Label {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData
+                                        color: window.settingsPage === modelData ? "#f0f5fb" : "#a8bbce"
+                                        font.pixelSize: 11
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: window.settingsPage = modelData
+                                    }
+                                }
+                            }
+                            Item { Layout.fillHeight: true }
+                            Label {
+                                text: "ST OS  ·  0.1.0"
+                                color: "#71879d"
+                                font.pixelSize: 9
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillHeight: true
+                            width: 1
+                            color: "#344b63"
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 12
+
+                            Label {
+                                text: window.settingsPage
+                                color: "#f0f5fb"
+                                font.pixelSize: 23
+                                font.bold: true
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: "#a8bbce"
+                                font.pixelSize: 12
+                                text: window.settingsPage === "Appearance" ? "Personalize the look and feel of ST OS." :
+                                      window.settingsPage === "Display" ? "Display preferences for the ST desktop." :
+                                      window.settingsPage === "Sound" ? "Sound preferences and output devices." :
+                                      window.settingsPage === "Network" ? "Network status and connection preferences." :
+                                      window.settingsPage === "System" ? "System information and core preferences." :
+                                      "Information about this ST OS preview."
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 74
+                                radius: 11
+                                color: "#20344a"
+                                border.color: "#344b63"
+
+                                Column {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 5
+
+                                    Label {
+                                        text: window.settingsPage === "Appearance" ? "Desktop theme" :
+                                              window.settingsPage === "Display" ? "Screen layout" :
+                                              window.settingsPage === "Sound" ? "Audio devices" :
+                                              window.settingsPage === "Network" ? "Connection manager" :
+                                              window.settingsPage === "System" ? "Operating system" : "Version"
+                                        color: "#eaf2fb"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+                                    Label {
+                                        text: window.settingsPage === "Appearance" ? "ST Dark  ·  Default preview theme" :
+                                              window.settingsPage === "Display" ? "Resolution and scaling controls are planned." :
+                                              window.settingsPage === "Sound" ? "Audio controls are planned." :
+                                              window.settingsPage === "Network" ? "Network controls are planned." :
+                                              window.settingsPage === "System" ? "Linux foundation  ·  ST desktop shell" :
+                                              "ST OS Developer Preview 0.1.0"
+                                        color: "#91a7bc"
+                                        font.pixelSize: 10
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillHeight: true }
+
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: "This is the independent ST Settings interface. These are currently preview screens; hardware and system-level controls will be connected to ST OS services in later development."
+                                color: "#71879d"
+                                font.pixelSize: 9
+                            }
+                        }
                     }
-                    Label {
-                        Layout.fillWidth: true
-                        text: "This application is part of the ST OS desktop prototype. Its full functionality will be developed in a later milestone."
-                        color: "#a8bbce"
-                        font.pixelSize: 13
-                        wrapMode: Text.WordWrap
-                    }
-                    Item { Layout.fillHeight: true }
-                    Label {
-                        text: "ST DESKTOP  /  PREVIEW"
-                        color: "#79e0b0"
-                        font.pixelSize: 10
-                        font.letterSpacing: 1
+                }
+
+                Component {
+                    id: genericComponent
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 24
+                        spacing: 12
+
+                        Label {
+                            text: window.activeApp
+                            color: "#f0f5fb"
+                            font.pixelSize: 26
+                            font.bold: true
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: "This application is part of the ST OS desktop prototype. Its full functionality will be developed in a later milestone."
+                            color: "#a8bbce"
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                        }
+                        Item { Layout.fillHeight: true }
+                        Label {
+                            text: "ST DESKTOP  /  PREVIEW"
+                            color: "#79e0b0"
+                            font.pixelSize: 10
+                            font.letterSpacing: 1
+                        }
                     }
                 }
             }
