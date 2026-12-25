@@ -23,6 +23,38 @@ Item {
 
     Component.onCompleted: fileManager.goHome()
 
+    Shortcut {
+        sequence: "Ctrl+Shift+N"
+        onActivated: newFolderDialog.open()
+    }
+    Shortcut {
+        sequence: "Ctrl+C"
+        onActivated: if (root.selectedRow >= 0) fileManager.copyItem(root.selectedRow)
+    }
+    Shortcut {
+        sequence: "Ctrl+X"
+        onActivated: if (root.selectedRow >= 0) fileManager.cutItem(root.selectedRow)
+    }
+    Shortcut {
+        sequence: "Ctrl+V"
+        onActivated: if (fileManager.clipboardHasItem) fileManager.paste()
+    }
+    Shortcut {
+        sequence: "Delete"
+        onActivated: if (root.selectedRow >= 0) trashDialog.open()
+    }
+    Shortcut {
+        sequence: "Alt+Up"
+        onActivated: fileManager.goUp()
+    }
+    Shortcut {
+        sequence: "Ctrl+L"
+        onActivated: {
+            pathField.forceActiveFocus()
+            pathField.selectAll()
+        }
+    }
+
     Connections {
         target: fileManager
         function onCurrentPathChanged() { root.clearSelection() }
@@ -291,7 +323,8 @@ Item {
                             { label: "Downloads", place: "Downloads", glyph: "↓" },
                             { label: "Pictures", place: "Pictures", glyph: "▧" },
                             { label: "Music", place: "Music", glyph: "♫" },
-                            { label: "Videos", place: "Videos", glyph: "▶" }
+                            { label: "Videos", place: "Videos", glyph: "▶" },
+                            { label: "Trash", place: "Trash", glyph: "⌫" }
                         ]
 
                         delegate: Rectangle {
