@@ -137,9 +137,10 @@ ApplicationWindow {
     property bool showWelcome: userPreferences.showWelcome
     property bool showDesktopIcons: userPreferences.showDesktopIcons
     property bool showDock: userPreferences.showDock
-    property bool darkMode: themeMode === "dark" ||
-                            (themeMode === "auto" &&
-                             (new Date().getHours() >= 19 || new Date().getHours() < 7))
+    property bool darkMode: clockText.length >= 0 &&
+                            (themeMode === "dark" ||
+                             (themeMode === "auto" &&
+                              (new Date().getHours() >= 19 || new Date().getHours() < 7)))
     property color uiBackground: darkMode ? "#151d25" : "#f5f8fa"
     property color uiSurface: darkMode ? "#202b35" : "#ffffff"
     property color uiPanel: darkMode ? "#263440" : "#eaf0f4"
