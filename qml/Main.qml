@@ -21,6 +21,9 @@ ApplicationWindow {
     }
 
     property bool startMenuOpen: false
+    property bool desktopContextOpen: false
+    property real contextMenuX: 24
+    property real contextMenuY: 60
     property string launcherSearch: ""
     property string launcherCategory: "All"
     property string storeSearch: ""
@@ -130,6 +133,100 @@ ApplicationWindow {
 
         STWallpaper {
             anchors.fill: parent
+        }
+
+        // Desktop right-click surface. It sits above the wallpaper and below desktop icons.
+        MouseArea {
+            id: desktopContextArea
+            anchors.fill: parent
+            z: 1
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    window.contextMenuX = Math.max(12, Math.min(mouse.x, parent.width - 232))
+                    window.contextMenuY = Math.max(52, Math.min(mouse.y, parent.height - 190))
+                    window.desktopContextOpen = true
+                } else {
+                    window.desktopContextOpen = false
+                }
+            }
+        }
+
+        // ST desktop context menu
+        Rectangle {
+            id: desktopContextMenu
+            visible: window.desktopContextOpen
+            x: window.contextMenuX
+            y: window.contextMenuY
+            width: 220
+            height: 174
+            radius: 14
+            color: "#ffffff"
+            border.color: "#d8e2e8"
+            z: 100
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 3
+
+                Label {
+                    leftPadding: 10
+                    topPadding: 5
+                    bottomPadding: 5
+                    text: "DESKTOP"
+                    color: "#8796a1"
+                    font.pixelSize: 9
+                    font.bold: true
+                    font.letterSpacing: 1.1
+                }
+
+                Repeater {
+                    model: [
+                        { title: "Open Terminal", glyph: ">_", target: "Terminal", tint: "#278b68" },
+                        { title: "Open Files", glyph: "▤", target: "Files", tint: "#398bc5" },
+                        { title: "Desktop Settings", glyph: "⚙", target: "Settings", tint: "#8064bd" }
+                    ]
+
+                    delegate: Rectangle {
+                        width: parent.width
+                        height: 39
+                        radius: 9
+                        color: contextItemMouse.containsMouse ? "#edf5f2" : "transparent"
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            spacing: 11
+
+                            Label {
+                                width: 20
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.glyph
+                                color: modelData.tint
+                                font.pixelSize: 16
+                                font.bold: true
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.title
+                                color: "#263746"
+                                font.pixelSize: 11
+                            }
+                        }
+
+                        MouseArea {
+                            id: contextItemMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: {
+                                window.activeApp = modelData.target
+                                window.desktopContextOpen = false
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Top system bar
