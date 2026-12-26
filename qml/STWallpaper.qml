@@ -17,6 +17,166 @@ Item {
             var h = height
             ctx.clearRect(0, 0, w, h)
 
+            if (wallpaper.wallpaperStyle === "Saturn") {
+                // ST Saturn: a bespoke deep-space landscape rendered locally by Canvas.
+                var sky = ctx.createLinearGradient(0, 0, 0, h)
+                sky.addColorStop(0, "#050b18")
+                sky.addColorStop(0.55, "#111c30")
+                sky.addColorStop(1, "#302b36")
+                ctx.fillStyle = sky
+                ctx.fillRect(0, 0, w, h)
+
+                // Nebula clouds.
+                var nebula = ctx.createRadialGradient(w * 0.24, h * 0.34, 0, w * 0.24, h * 0.34, w * 0.42)
+                nebula.addColorStop(0, "rgba(194,126,77,0.34)")
+                nebula.addColorStop(0.42, "rgba(73,91,137,0.18)")
+                nebula.addColorStop(1, "rgba(5,11,24,0)")
+                ctx.fillStyle = nebula
+                ctx.fillRect(0, 0, w, h)
+
+                var blueCloud = ctx.createRadialGradient(w * 0.83, h * 0.48, 0, w * 0.83, h * 0.48, w * 0.28)
+                blueCloud.addColorStop(0, "rgba(65,118,173,0.22)")
+                blueCloud.addColorStop(1, "rgba(5,11,24,0)")
+                ctx.fillStyle = blueCloud
+                ctx.fillRect(0, 0, w, h)
+
+                // Star field with repeatable positions.
+                var seed = 9137
+                function randomStar() {
+                    seed = (seed * 9301 + 49297) % 233280
+                    return seed / 233280
+                }
+                for (var s = 0; s < 190; ++s) {
+                    var sx = randomStar() * w
+                    var sy = randomStar() * h * 0.82
+                    var sr = 0.35 + randomStar() * 1.15
+                    ctx.beginPath()
+                    ctx.arc(sx, sy, sr, 0, Math.PI * 2)
+                    ctx.fillStyle = s % 9 === 0 ? "rgba(255,215,166,0.95)" : "rgba(220,235,255,0.82)"
+                    ctx.fill()
+                }
+
+                // Distant warm horizon.
+                var horizon = ctx.createRadialGradient(w * 0.52, h * 0.88, 0, w * 0.52, h * 0.88, w * 0.48)
+                horizon.addColorStop(0, "rgba(224,154,94,0.42)")
+                horizon.addColorStop(1, "rgba(224,154,94,0)")
+                ctx.fillStyle = horizon
+                ctx.fillRect(0, h * 0.48, w, h * 0.52)
+
+                var px = w * 0.59
+                var py = h * 0.43
+                var pr = Math.min(w, h) * 0.285
+
+                // Back half of Saturn's rings.
+                ctx.save()
+                ctx.translate(px, py)
+                ctx.rotate(-0.25)
+                ctx.scale(1, 0.29)
+                for (var ring = 0; ring < 7; ++ring) {
+                    ctx.beginPath()
+                    ctx.ellipse(0, 0, pr * (1.42 + ring * 0.105), pr * (1.42 + ring * 0.105), 0, Math.PI, Math.PI * 2)
+                    ctx.strokeStyle = ring % 2 === 0 ? "rgba(232,190,139,0.72)" : "rgba(119,103,103,0.68)"
+                    ctx.lineWidth = Math.max(2, pr * 0.035)
+                    ctx.stroke()
+                }
+                ctx.restore()
+
+                // Planet body and atmospheric shading.
+                var sphere = ctx.createRadialGradient(px - pr * 0.42, py - pr * 0.38, pr * 0.05, px, py, pr * 1.08)
+                sphere.addColorStop(0, "#f7d8a5")
+                sphere.addColorStop(0.24, "#d9a66d")
+                sphere.addColorStop(0.52, "#936d58")
+                sphere.addColorStop(0.78, "#344052")
+                sphere.addColorStop(1, "#101a2a")
+                ctx.beginPath()
+                ctx.arc(px, py, pr, 0, Math.PI * 2)
+                ctx.fillStyle = sphere
+                ctx.fill()
+
+                ctx.save()
+                ctx.beginPath()
+                ctx.arc(px, py, pr, 0, Math.PI * 2)
+                ctx.clip()
+                for (var band = 0; band < 13; ++band) {
+                    var by = py - pr * 0.82 + band * pr * 0.135
+                    ctx.beginPath()
+                    ctx.moveTo(px - pr, by)
+                    ctx.bezierCurveTo(px - pr * 0.35, by - pr * 0.035, px + pr * 0.25, by + pr * 0.045, px + pr, by - pr * 0.015)
+                    ctx.strokeStyle = band % 2 === 0 ? "rgba(255,222,174,0.18)" : "rgba(29,34,48,0.18)"
+                    ctx.lineWidth = pr * 0.055
+                    ctx.stroke()
+                }
+                var shadow = ctx.createLinearGradient(px - pr, py, px + pr, py)
+                shadow.addColorStop(0, "rgba(255,228,184,0.12)")
+                shadow.addColorStop(0.52, "rgba(10,18,31,0.02)")
+                shadow.addColorStop(1, "rgba(2,7,17,0.72)")
+                ctx.fillStyle = shadow
+                ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2)
+                ctx.restore()
+
+                // Front half of the rings, crossing the planet.
+                ctx.save()
+                ctx.translate(px, py)
+                ctx.rotate(-0.25)
+                ctx.scale(1, 0.29)
+                for (var front = 0; front < 9; ++front) {
+                    ctx.beginPath()
+                    ctx.ellipse(0, 0, pr * (1.42 + front * 0.085), pr * (1.42 + front * 0.085), 0, 0, Math.PI)
+                    ctx.strokeStyle = front % 3 === 0 ? "rgba(255,220,170,0.92)" : "rgba(176,139,112,0.72)"
+                    ctx.lineWidth = Math.max(2, pr * 0.026)
+                    ctx.stroke()
+                }
+                ctx.restore()
+
+                // Small moons.
+                var moons = [[0.29,0.39,0.025],[0.84,0.57,0.042],[0.72,0.69,0.012]]
+                for (var m = 0; m < moons.length; ++m) {
+                    var mx = w * moons[m][0], my = h * moons[m][1], mr = Math.min(w,h) * moons[m][2]
+                    var moonGlow = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, 0, mx, my, mr)
+                    moonGlow.addColorStop(0, "#d8c4a8")
+                    moonGlow.addColorStop(1, "#303747")
+                    ctx.beginPath()
+                    ctx.arc(mx, my, mr, 0, Math.PI * 2)
+                    ctx.fillStyle = moonGlow
+                    ctx.fill()
+                }
+
+                // Alien mountain silhouettes.
+                ctx.beginPath()
+                ctx.moveTo(0, h * 0.78)
+                ctx.lineTo(w * 0.10, h * 0.67)
+                ctx.lineTo(w * 0.18, h * 0.77)
+                ctx.lineTo(w * 0.29, h * 0.70)
+                ctx.lineTo(w * 0.40, h * 0.82)
+                ctx.lineTo(w * 0.52, h * 0.73)
+                ctx.lineTo(w * 0.65, h * 0.82)
+                ctx.lineTo(w * 0.78, h * 0.68)
+                ctx.lineTo(w * 0.90, h * 0.77)
+                ctx.lineTo(w, h * 0.65)
+                ctx.lineTo(w, h)
+                ctx.lineTo(0, h)
+                ctx.closePath()
+                var terrain = ctx.createLinearGradient(0, h * 0.66, 0, h)
+                terrain.addColorStop(0, "#343746")
+                terrain.addColorStop(0.48, "#171d2a")
+                terrain.addColorStop(1, "#080d17")
+                ctx.fillStyle = terrain
+                ctx.fill()
+
+                // Warm illuminated ridge.
+                ctx.beginPath()
+                ctx.moveTo(0, h * 0.79)
+                ctx.lineTo(w * 0.10, h * 0.68)
+                ctx.lineTo(w * 0.18, h * 0.78)
+                ctx.lineTo(w * 0.29, h * 0.71)
+                ctx.lineTo(w * 0.40, h * 0.83)
+                ctx.lineTo(w * 0.52, h * 0.74)
+                ctx.strokeStyle = "rgba(227,166,111,0.42)"
+                ctx.lineWidth = Math.max(2, h * 0.004)
+                ctx.stroke()
+                return
+            }
+
             // Selectable ST wallpaper palettes.
             var palette = wallpaper.wallpaperStyle === "Ocean"
                 ? ["#f1f7fc", "#d9eaf4", "#b8d5e7"]
