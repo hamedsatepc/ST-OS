@@ -394,27 +394,7 @@ ApplicationWindow {
             }
         }
 
-        // Desktop identity
-        Column {
-            x: 34
-            y: 76
-            visible: window.showWelcome
-            spacing: 7
-
-            Label {
-                text: "Good day."
-                color: window.uiText
-                font.family: window.uiFontFamily
-                font.pixelSize: 34 * window.fontScale / 100
-                font.weight: Font.Light
-            }
-            Label {
-                text: "Welcome to your workspace."
-                color: window.uiMuted
-                font.family: window.uiFontFamily
-                font.pixelSize: 13 * window.fontScale / 100
-            }
-        }
+        // Desktop welcome text removed for a clean wallpaper-first workspace.
 
         // Desktop shortcuts
         Column {
