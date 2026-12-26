@@ -46,6 +46,19 @@ qt_add_qml_module(st-os
         icons/recovery.svg
         icons/network.svg
         icons/bluetooth.svg
+        icons/store.svg
+        icons/hardware.svg
+        icons/power.svg
+        icons/remote.svg
+        icons/update.svg
+        icons/ai.svg
+        icons/code.svg
+        icons/clipboard.svg
+        icons/camera.svg
+        icons/mail.svg
+        icons/recorder.svg
+        icons/this-pc.svg
+        icons/about.svg
         qml/STWallpaper.qml
 )
 
