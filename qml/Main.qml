@@ -488,7 +488,7 @@ ApplicationWindow {
                         anchors.fill: parent
                         onClicked: {
                             if (modelData.name === "This PC")
-                                window.activeApp = "Files"
+                                window.activeApp = "This PC"
                             else if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
                                 window.activeApp = modelData.name
                             else
@@ -790,11 +790,11 @@ ApplicationWindow {
             visible: window.activeApp !== ""
             anchors.centerIn: parent
             width: window.activeApp === "ST Browser" ? Math.min(1120, parent.width - 36) :
-                   window.activeApp === "Files" ? Math.min(980, parent.width - 36) :
+                   (window.activeApp === "Files" || window.activeApp === "This PC") ? Math.min(980, parent.width - 36) :
                    window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) :
                    window.activeApp === "Settings" ? Math.min(900, parent.width - 40) : Math.min(560, parent.width - 80)
             height: window.activeApp === "ST Browser" ? Math.min(720, parent.height - 60) :
-                    window.activeApp === "Files" ? Math.min(650, parent.height - 65) :
+                    (window.activeApp === "Files" || window.activeApp === "This PC") ? Math.min(650, parent.height - 65) :
                     window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) :
                     window.activeApp === "Settings" ? Math.min(650, parent.height - 60) : 360
             radius: 18
@@ -851,7 +851,8 @@ ApplicationWindow {
                 Loader {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    sourceComponent: window.activeApp === "Files" ? filesComponent :
+                    sourceComponent: window.activeApp === "This PC" ? thisPcComponent :
+                                     window.activeApp === "Files" ? filesComponent :
                                      window.activeApp === "ST Browser" ? browserComponent :
                                      window.activeApp === "ST Store" ? storeComponent :
                                      (window.activeApp === "Settings" ? settingsComponent :
@@ -1443,6 +1444,14 @@ ApplicationWindow {
                     id: filesComponent
 
                     STFileManager {
+                        anchors.fill: parent
+                    }
+                }
+
+                Component {
+                    id: thisPcComponent
+
+                    STThisPC {
                         anchors.fill: parent
                     }
                 }
