@@ -43,6 +43,7 @@ ApplicationWindow {
     ]
     property var launcherApps: [
         { name: "Files", glyph: "▤", description: "Browse your folders", category: "System", tint: "#5b9fd2" },
+        { name: "Disk Management", glyph: "▰", description: "Inspect disks and partitions", category: "System", tint: "#4386aa" },
         { name: "ST Terminal", glyph: ">_", description: "Command line for ST OS", category: "System", tint: "#238b68" },
         { name: "ST Settings", glyph: "⚙", description: "Personalize your system", category: "System", tint: "#8971c5" },
         { name: "ST Store", glyph: "▣", description: "Discover ST applications", category: "Utilities", tint: "#278b68" },
@@ -65,6 +66,8 @@ ApplicationWindow {
     function openLauncherApp(name) {
         if (name === "Files") {
             activeApp = "Files"
+        } else if (name === "Disk Management") {
+            activeApp = "Disk Management"
         } else if (name === "ST Terminal") {
             activeApp = "Terminal"
         } else if (name === "ST Settings") {
@@ -118,6 +121,7 @@ ApplicationWindow {
         var items = [
             { name: "This PC", glyph: "PC", tint: "#6bb8e8", builtin: true },
             { name: "Files", glyph: "▤", tint: "#6bb8e8", builtin: true },
+            { name: "Disk Management", glyph: "▰", tint: "#4386aa", builtin: true },
             { name: "Settings", glyph: "⚙", tint: "#8a72c5", builtin: true },
             { name: "Terminal", glyph: ">_", tint: "#79d9aa", builtin: true },
             { name: "ST Store", glyph: "▣", tint: "#278b68", builtin: true },
@@ -533,7 +537,7 @@ ApplicationWindow {
                             if (modelData.builtin) {
                                 if (modelData.name === "This PC")
                                     window.activeApp = "This PC"
-                                else if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
+                                else if (modelData.name === "Files" || modelData.name === "Disk Management" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
                                     window.activeApp = modelData.name
                                 else
                                     appLauncher.launch(modelData.name)
@@ -840,11 +844,11 @@ ApplicationWindow {
             visible: window.activeApp !== ""
             anchors.centerIn: parent
             width: window.activeApp === "ST Browser" ? Math.min(1120, parent.width - 36) :
-                   (window.activeApp === "Files" || window.activeApp === "This PC") ? Math.min(980, parent.width - 36) :
+                   (window.activeApp === "Files" || window.activeApp === "This PC" || window.activeApp === "Disk Management") ? Math.min(980, parent.width - 36) :
                    window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) :
                    window.activeApp === "Settings" ? Math.min(900, parent.width - 40) : Math.min(560, parent.width - 80)
             height: window.activeApp === "ST Browser" ? Math.min(720, parent.height - 60) :
-                    (window.activeApp === "Files" || window.activeApp === "This PC") ? Math.min(650, parent.height - 65) :
+                    (window.activeApp === "Files" || window.activeApp === "This PC" || window.activeApp === "Disk Management") ? Math.min(650, parent.height - 65) :
                     window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) :
                     window.activeApp === "Settings" ? Math.min(650, parent.height - 60) : 360
             radius: 18
@@ -902,6 +906,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     sourceComponent: window.activeApp === "This PC" ? thisPcComponent :
+                                     window.activeApp === "Disk Management" ? diskManagementComponent :
                                      window.activeApp === "Files" ? filesComponent :
                                      window.activeApp === "ST Browser" ? browserComponent :
                                      window.activeApp === "ST Store" ? storeComponent :
@@ -1487,6 +1492,13 @@ ApplicationWindow {
                                 forceActiveFocus()
                             }
                         }
+                    }
+                }
+
+                Component {
+                    id: diskManagementComponent
+                    STDiskManagement {
+                        anchors.fill: parent
                     }
                 }
 
