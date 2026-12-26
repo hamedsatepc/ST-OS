@@ -26,6 +26,26 @@ qt_add_qml_module(st-os
         qml/STThisPC.qml
         qml/STDiskManagement.qml
         qml/STAppHub.qml
+        icons/files.svg
+        icons/settings.svg
+        icons/terminal.svg
+        icons/disk.svg
+        icons/monitor.svg
+        icons/browser.svg
+        icons/calculator.svg
+        icons/editor.svg
+        icons/calendar.svg
+        icons/clock.svg
+        icons/pdf.svg
+        icons/archive.svg
+        icons/photos.svg
+        icons/music.svg
+        icons/video.svg
+        icons/screenshot.svg
+        icons/backup.svg
+        icons/recovery.svg
+        icons/network.svg
+        icons/bluetooth.svg
         qml/STWallpaper.qml
 )
 
