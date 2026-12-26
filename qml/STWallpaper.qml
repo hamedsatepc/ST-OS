@@ -3,6 +3,7 @@ import QtQuick
 Item {
     id: wallpaper
     anchors.fill: parent
+    property string wallpaperStyle: "Mint"
 
     Canvas {
         id: artwork
@@ -16,18 +17,29 @@ Item {
             var h = height
             ctx.clearRect(0, 0, w, h)
 
-            // Soft pearl-to-mint atmosphere.
+            // Selectable ST wallpaper palettes.
+            var palette = wallpaper.wallpaperStyle === "Ocean"
+                ? ["#f1f7fc", "#d9eaf4", "#b8d5e7"]
+                : wallpaper.wallpaperStyle === "Sunset"
+                  ? ["#fff5ed", "#f7dfd1", "#eac4bd"]
+                  : wallpaper.wallpaperStyle === "Midnight"
+                    ? ["#182536", "#26394e", "#3b4b61"]
+                    : ["#f7fafb", "#eaf3f0", "#dcebe6"]
             var base = ctx.createLinearGradient(0, 0, w, h)
-            base.addColorStop(0.0, "#f7fafb")
-            base.addColorStop(0.45, "#eaf3f0")
-            base.addColorStop(1.0, "#dcebe6")
+            base.addColorStop(0.0, palette[0])
+            base.addColorStop(0.45, palette[1])
+            base.addColorStop(1.0, palette[2])
             ctx.fillStyle = base
             ctx.fillRect(0, 0, w, h)
 
             // Diffused light fields.
             var glow = ctx.createRadialGradient(w * 0.78, h * 0.19, 2, w * 0.78, h * 0.19, Math.max(w, h) * 0.72)
-            glow.addColorStop(0.0, "rgba(255,255,255,0.96)")
-            glow.addColorStop(0.48, "rgba(212,239,226,0.43)")
+            var glowCenter = wallpaper.wallpaperStyle === "Midnight" ? "rgba(111,157,196,0.30)"
+                : wallpaper.wallpaperStyle === "Sunset" ? "rgba(255,211,183,0.70)"
+                : wallpaper.wallpaperStyle === "Ocean" ? "rgba(191,224,255,0.78)"
+                : "rgba(255,255,255,0.96)"
+            glow.addColorStop(0.0, glowCenter)
+            glow.addColorStop(0.48, wallpaper.wallpaperStyle === "Midnight" ? "rgba(71,112,151,0.20)" : "rgba(212,239,226,0.43)")
             glow.addColorStop(1.0, "rgba(235,245,242,0)")
             ctx.fillStyle = glow
             ctx.fillRect(0, 0, w, h)
@@ -167,5 +179,9 @@ Item {
 
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
+        Connections {
+            target: wallpaper
+            function onWallpaperStyleChanged() { artwork.requestPaint() }
+        }
     }
 }
