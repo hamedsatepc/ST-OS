@@ -23,6 +23,7 @@ qt_add_qml_module(st-os
         qml/Main.qml
         qml/STBrowser.qml
         qml/STFileManager.qml
+        qml/STThisPC.qml
         qml/STWallpaper.qml
 )
 
