@@ -678,8 +678,8 @@ ApplicationWindow {
             anchors.bottom: parent.bottom
             anchors.leftMargin: 22
             anchors.bottomMargin: 82
-            width: Math.min(430, parent.width - 44)
-            height: Math.min(500, parent.height - 120)
+            width: Math.min(560, parent.width - 32)
+            height: Math.min(650, parent.height - 105)
             radius: 22
             color: window.uiSurface
             border.color: window.darkMode ? "#394956" : "#d4e1e6"
@@ -738,13 +738,13 @@ ApplicationWindow {
                     }
                 }
 
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 6
                     Repeater {
                         model: ["All", "System", "Utilities", "Internet", "Productivity", "Multimedia", "Development"]
                         delegate: Rectangle {
-                            Layout.preferredWidth: categoryLabel.implicitWidth + 24
+                            width: categoryLabel.implicitWidth + 24
                             height: 30
                             radius: 9
                             color: window.launcherCategory === modelData ? "#dcefe8" : "#f0f4f6"
@@ -771,26 +771,33 @@ ApplicationWindow {
                     color: "#e5ecef"
                 }
 
-                GridLayout {
+                ScrollView {
+                    id: launcherScroll
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    columns: 2
-                    rowSpacing: 10
-                    columnSpacing: 10
+                    clip: true
+                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                    ColumnLayout {
+                        width: launcherScroll.availableWidth
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: launcherScroll.width > 500 ? 2 : 1
+                            rowSpacing: 9
+                            columnSpacing: 9
 
                     Repeater {
                         model: window.filteredLauncherApps()
                         delegate: Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 82
+                            Layout.preferredHeight: 72
                             radius: 13
                             color: launcherAppMouse.containsMouse ? "#edf5f2" : "#f7f9fa"
                             border.color: launcherAppMouse.containsMouse ? "#c4e0d4" : "#e4ebef"
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 11
-                                spacing: 10
+                                anchors.margins: 9
+                                spacing: 9
                                 Rectangle {
                                     width: 40
                                     height: 40
@@ -832,6 +839,9 @@ ApplicationWindow {
                                 onClicked: window.openLauncherApp(modelData.name)
                             }
                         }
+                    }
+                }
+
                     }
                 }
 
