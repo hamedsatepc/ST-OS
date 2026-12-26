@@ -48,7 +48,34 @@ ApplicationWindow {
         { name: "ST Settings", glyph: "⚙", description: "Personalize your system", category: "System", tint: "#8971c5" },
         { name: "ST Store", glyph: "▣", description: "Discover ST applications", category: "Utilities", tint: "#278b68" },
         { name: "ST Browser", glyph: "◎", description: "Browse the web with ST", category: "Internet", tint: "#5a9eb0" },
-        { name: "About ST", glyph: "ST", description: "Version and system details", category: "Utilities", tint: "#d29a48" }
+        { name: "About ST", glyph: "ST", description: "Version and system details", category: "Utilities", tint: "#d29a48" },
+        { name: "ST Calculator", glyph: "÷", description: "Everyday calculations", category: "Utilities", tint: "#668fd0" },
+        { name: "ST Text Editor", glyph: "T", description: "Write notes and plain text", category: "Productivity", tint: "#4b9b79" },
+        { name: "ST Calendar", glyph: "▦", description: "Calendar and date overview", category: "Productivity", tint: "#d18b42" },
+        { name: "ST Clock", glyph: "◷", description: "Clock and time tools", category: "Utilities", tint: "#668fd0" },
+        { name: "ST PDF", glyph: "PDF", description: "PDF document workspace", category: "Productivity", tint: "#c75d62" },
+        { name: "ST Archive", glyph: "▱", description: "Compressed file workspace", category: "Utilities", tint: "#9b85bd" },
+        { name: "ST Photos", glyph: "▧", description: "Browse image collections", category: "Multimedia", tint: "#d39a61" },
+        { name: "ST Music", glyph: "♫", description: "Local music library", category: "Multimedia", tint: "#bd83bd" },
+        { name: "ST Video", glyph: "▶", description: "Local video library", category: "Multimedia", tint: "#5b9eaa" },
+        { name: "ST Screenshot", glyph: "▣", description: "Desktop capture workspace", category: "Utilities", tint: "#5b9fd2" },
+        { name: "ST Backup", glyph: "↥", description: "Backup and restore planning", category: "System", tint: "#4b9b79" },
+        { name: "ST Recovery", glyph: "⟲", description: "System recovery workspace", category: "System", tint: "#c18a4d" },
+        { name: "ST Driver Manager", glyph: "⌘", description: "Hardware driver overview", category: "System", tint: "#4386aa" },
+        { name: "ST Startup Manager", glyph: "⏻", description: "Login startup applications", category: "System", tint: "#668fd0" },
+        { name: "ST Process Manager", glyph: "▥", description: "Running process workspace", category: "System", tint: "#4386aa" },
+        { name: "ST Power Manager", glyph: "ϟ", description: "Power and battery tools", category: "System", tint: "#d18b42" },
+        { name: "ST Mail", glyph: "✉", description: "Email workspace", category: "Internet", tint: "#5a9eb0" },
+        { name: "ST Network", glyph: "⌁", description: "Network connections", category: "System", tint: "#5a9eb0" },
+        { name: "ST Bluetooth", glyph: "ᛒ", description: "Bluetooth devices", category: "System", tint: "#668fd0" },
+        { name: "ST Remote Desktop", glyph: "▣", description: "Remote connection workspace", category: "Internet", tint: "#5a9eb0" },
+        { name: "ST Update", glyph: "⟳", description: "System update workspace", category: "System", tint: "#4b9b79" },
+        { name: "ST AI", glyph: "✳", description: "ST intelligent assistant", category: "Productivity", tint: "#8971c5" },
+        { name: "ST Code", glyph: "</>", description: "Developer workspace", category: "Development", tint: "#7d83bb" },
+        { name: "ST Clipboard", glyph: "▤", description: "Clipboard workspace", category: "Utilities", tint: "#d18b42" },
+        { name: "ST Hardware", glyph: "◈", description: "Hardware information", category: "System", tint: "#4386aa" },
+        { name: "ST Recorder", glyph: "●", description: "Audio recording workspace", category: "Multimedia", tint: "#c75d62" },
+        { name: "ST Camera", glyph: "◎", description: "Camera workspace", category: "Multimedia", tint: "#5b9eaa" }
     ]
     function filteredLauncherApps() {
         var result = []
@@ -76,8 +103,10 @@ ApplicationWindow {
             activeApp = "ST Store"
         } else if (name === "ST Browser") {
             activeApp = "ST Browser"
-        } else {
+        } else if (name === "About ST") {
             activeApp = "About ST"
+        } else {
+            activeApp = name
         }
         startMenuOpen = false
         launcherSearch = ""
@@ -713,7 +742,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: 8
                     Repeater {
-                        model: ["All", "System", "Utilities", "Internet"]
+                        model: ["All", "System", "Utilities", "Internet", "Productivity", "Multimedia", "Development"]
                         delegate: Rectangle {
                             Layout.preferredWidth: categoryLabel.implicitWidth + 24
                             height: 30
@@ -844,11 +873,11 @@ ApplicationWindow {
             visible: window.activeApp !== ""
             anchors.centerIn: parent
             width: window.activeApp === "ST Browser" ? Math.min(1120, parent.width - 36) :
-                   (window.activeApp === "Files" || window.activeApp === "This PC" || window.activeApp === "Disk Management") ? Math.min(980, parent.width - 36) :
+                   (window.activeApp === "Files" || window.activeApp === "This PC" || window.activeApp === "Disk Management" || window.activeApp.indexOf("ST ") === 0) ? Math.min(980, parent.width - 36) :
                    window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) :
                    window.activeApp === "Settings" ? Math.min(900, parent.width - 40) : Math.min(560, parent.width - 80)
             height: window.activeApp === "ST Browser" ? Math.min(720, parent.height - 60) :
-                    (window.activeApp === "Files" || window.activeApp === "This PC" || window.activeApp === "Disk Management") ? Math.min(650, parent.height - 65) :
+                    (window.activeApp === "Files" || window.activeApp === "This PC" || window.activeApp === "Disk Management" || window.activeApp.indexOf("ST ") === 0) ? Math.min(650, parent.height - 65) :
                     window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) :
                     window.activeApp === "Settings" ? Math.min(650, parent.height - 60) : 360
             radius: 18
@@ -911,7 +940,8 @@ ApplicationWindow {
                                      window.activeApp === "ST Browser" ? browserComponent :
                                      window.activeApp === "ST Store" ? storeComponent :
                                      (window.activeApp === "Settings" ? settingsComponent :
-                                     (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
+                                     (window.activeApp === "Terminal" ? terminalComponent :
+                                     (window.activeApp.indexOf("ST ") === 0 ? stAppHubComponent : genericComponent)))
                 }
 
                 Component {
@@ -1860,6 +1890,14 @@ ApplicationWindow {
                                 font.pixelSize: 9
                             }
                         }
+                    }
+                }
+
+                Component {
+                    id: stAppHubComponent
+                    STAppHub {
+                        anchors.fill: parent
+                        appName: window.activeApp
                     }
                 }
 
