@@ -78,10 +78,20 @@ ApplicationWindow {
         { name: "ST Camera", glyph: "◎", description: "Camera workspace", category: "Multimedia", tint: "#5b9eaa" }
     ]
     function appIconSource(name) {
-        var key = name.replace(/^ST /, "").toLowerCase()
-        var aliases = { "text editor": "editor", "disk management": "disk", "system monitor": "monitor", "software center": "store", "driver manager": "hardware", "startup manager": "power", "process manager": "monitor", "power manager": "power", "remote desktop": "remote" }
-        key = aliases[key] || key
-        var known = ["files","settings","terminal","disk","monitor","browser","calculator","editor","calendar","clock","pdf","archive","photos","music","video","screenshot","backup","recovery","network","bluetooth","update","ai","code","clipboard","hardware","camera","mail","power","remote","store"]
+        var key = name.toLowerCase()
+        var aliases = {
+            "this pc": "this-pc", "home": "files", "files": "files",
+            "settings": "settings", "st settings": "settings",
+            "terminal": "terminal", "st terminal": "terminal",
+            "disk management": "disk", "about st": "about",
+            "st store": "store", "st browser": "browser",
+            "text editor": "editor", "st text editor": "editor",
+            "system monitor": "monitor", "driver manager": "hardware",
+            "startup manager": "power", "process manager": "monitor",
+            "power manager": "power", "remote desktop": "remote"
+        }
+        key = aliases[key] || key.replace(/^st /, "")
+        var known = ["files","settings","terminal","disk","monitor","browser","calculator","editor","calendar","clock","pdf","archive","photos","music","video","screenshot","backup","recovery","network","bluetooth","update","ai","code","clipboard","hardware","camera","mail","power","remote","store","recorder","this-pc","about"]
         return known.indexOf(key) >= 0 ? "qrc:/qt/qml/STOS/icons/" + key + ".svg" : "qrc:/qt/qml/STOS/icons/monitor.svg"
     }
 
@@ -528,22 +538,21 @@ ApplicationWindow {
                         radius: 15 * window.desktopIconScale / 100
                         color: "#ffffff"
                         border.color: "#d5e0e7"
-                        Item {
+                        Image {
                             anchors.centerIn: parent
-                            width: 30
-                            height: 27
-                            visible: modelData.name === "This PC"
-                            Rectangle { x: 2; y: 1; width: 26; height: 18; radius: 3; color: "#eaf5fc"; border.color: "#397fae"; border.width: 1.5 }
-                            Rectangle { x: 13; y: 19; width: 4; height: 4; color: "#397fae" }
-                            Rectangle { x: 8; y: 23; width: 14; height: 2; radius: 1; color: "#397fae" }
-                            Rectangle { x: 5; y: 5; width: 20; height: 10; radius: 1; color: "#b9dff4" }
+                            width: 34 * window.desktopIconScale / 100
+                            height: 34 * window.desktopIconScale / 100
+                            visible: modelData.builtin
+                            source: window.appIconSource(modelData.name)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
                         }
                         Label {
                             anchors.centerIn: parent
-                            visible: modelData.name !== "This PC"
+                            visible: !modelData.builtin
                             text: modelData.glyph
                             color: modelData.tint
-                            font.pixelSize: modelData.name === "Terminal" ? 16 : 22
+                            font.pixelSize: 22
                             font.bold: true
                         }
                     }
@@ -626,13 +635,13 @@ ApplicationWindow {
                         border.color: Qt.darker(modelData.tile, 1.10)
                         border.width: 1
 
-                        Label {
+                        Image {
                             anchors.centerIn: parent
-                            text: modelData.glyph
-                            color: modelData.tint
-                            font.family: window.uiFontFamily
-                            font.pixelSize: (modelData.name === "Terminal" ? 13 : 18) * window.dockScale / 100
-                            font.bold: true
+                            width: 25 * window.dockScale / 100
+                            height: 25 * window.dockScale / 100
+                            source: window.appIconSource(modelData.name)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
                         }
                         MouseArea {
                             id: dockMouse
@@ -1730,12 +1739,13 @@ ApplicationWindow {
                                                         radius: 10
                                                         color: "#ffffff"
                                                         border.color: "#e2e9ed"
-                                                        Label {
+                                                        Image {
                                                             anchors.centerIn: parent
-                                                            text: modelData.glyph
-                                                            color: modelData.tint
-                                                            font.pixelSize: 18
-                                                            font.bold: true
+                                                            width: 23
+                                                            height: 23
+                                                            source: window.appIconSource(modelData.name)
+                                                            fillMode: Image.PreserveAspectFit
+                                                            smooth: true
                                                         }
                                                     }
                                                     ColumnLayout {
@@ -1816,12 +1826,13 @@ ApplicationWindow {
                                         radius: 14
                                         color: "#ffffff"
                                         border.color: "#e0e8eb"
-                                        Label {
+                                        Image {
                                             anchors.centerIn: parent
-                                            text: window.storeAppInfo(window.selectedStoreApp).glyph
-                                            color: window.storeAppInfo(window.selectedStoreApp).tint
-                                            font.pixelSize: 25
-                                            font.bold: true
+                                            width: 34
+                                            height: 34
+                                            source: window.appIconSource(window.selectedStoreApp)
+                                            fillMode: Image.PreserveAspectFit
+                                            smooth: true
                                         }
                                     }
 
