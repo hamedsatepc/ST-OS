@@ -123,6 +123,10 @@ ApplicationWindow {
         property string accentColor: "#278b68"
         property string fontFamily: "Noto Sans"
         property int fontScale: 100
+        property string wallpaperStyle: "Mint"
+        property int dockScale: 100
+        property int desktopIconScale: 100
+        property bool showTopBar: true
         property bool showClock: true
         property bool showWelcome: true
         property bool showDesktopIcons: true
@@ -133,6 +137,10 @@ ApplicationWindow {
     property string accentColor: userPreferences.accentColor
     property string uiFontFamily: userPreferences.fontFamily
     property int fontScale: userPreferences.fontScale
+    property string wallpaperStyle: userPreferences.wallpaperStyle
+    property int dockScale: userPreferences.dockScale
+    property int desktopIconScale: userPreferences.desktopIconScale
+    property bool showTopBar: userPreferences.showTopBar
     property bool showClock: userPreferences.showClock
     property bool showWelcome: userPreferences.showWelcome
     property bool showDesktopIcons: userPreferences.showDesktopIcons
@@ -151,6 +159,10 @@ ApplicationWindow {
     onAccentColorChanged: userPreferences.accentColor = accentColor
     onUiFontFamilyChanged: userPreferences.fontFamily = uiFontFamily
     onFontScaleChanged: userPreferences.fontScale = fontScale
+    onWallpaperStyleChanged: userPreferences.wallpaperStyle = wallpaperStyle
+    onDockScaleChanged: userPreferences.dockScale = dockScale
+    onDesktopIconScaleChanged: userPreferences.desktopIconScale = desktopIconScale
+    onShowTopBarChanged: userPreferences.showTopBar = showTopBar
     onShowClockChanged: userPreferences.showClock = showClock
     onShowWelcomeChanged: userPreferences.showWelcome = showWelcome
     onShowDesktopIconsChanged: userPreferences.showDesktopIcons = showDesktopIcons
@@ -161,6 +173,10 @@ ApplicationWindow {
         accentColor = "#278b68"
         uiFontFamily = "Noto Sans"
         fontScale = 100
+        wallpaperStyle = "Mint"
+        dockScale = 100
+        desktopIconScale = 100
+        showTopBar = true
         showClock = true
         showWelcome = true
         showDesktopIcons = true
@@ -186,6 +202,7 @@ ApplicationWindow {
 
         STWallpaper {
             anchors.fill: parent
+            wallpaperStyle: window.wallpaperStyle
         }
 
         Rectangle {
@@ -293,6 +310,7 @@ ApplicationWindow {
         // Top system bar
         Rectangle {
             id: topBar
+            visible: window.showTopBar
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -384,14 +402,14 @@ ApplicationWindow {
                 ]
 
                 delegate: Item {
-                    width: 76
-                    height: 70
+                    width: 76 * window.desktopIconScale / 100
+                    height: 70 * window.desktopIconScale / 100
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 48
-                        height: 48
-                        radius: 15
+                        width: 48 * window.desktopIconScale / 100
+                        height: 48 * window.desktopIconScale / 100
+                        radius: 15 * window.desktopIconScale / 100
                         color: "#ffffff"
                         border.color: "#d5e0e7"
 
@@ -430,8 +448,8 @@ ApplicationWindow {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottomMargin: 14
-            width: 310
-            height: 48
+            width: 310 * window.dockScale / 100
+            height: 48 * window.dockScale / 100
             visible: window.showDock
             radius: 16
             color: window.uiSurface
@@ -453,9 +471,9 @@ ApplicationWindow {
                     ]
 
                     delegate: Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 11
+                        width: 34 * window.dockScale / 100
+                        height: 34 * window.dockScale / 100
+                        radius: 11 * window.dockScale / 100
                         color: dockMouse.containsMouse ? Qt.darker(modelData.tile, 1.04) : modelData.tile
                         border.color: Qt.darker(modelData.tile, 1.10)
                         border.width: 1
@@ -464,7 +482,8 @@ ApplicationWindow {
                             anchors.centerIn: parent
                             text: modelData.glyph
                             color: modelData.tint
-                            font.pixelSize: modelData.name === "Terminal" ? 13 : 18
+                            font.family: window.uiFontFamily
+                            font.pixelSize: (modelData.name === "Terminal" ? 13 : 18) * window.dockScale / 100
                             font.bold: true
                         }
                         MouseArea {
@@ -500,8 +519,9 @@ ApplicationWindow {
             Label {
                 anchors.centerIn: parent
                 text: "ST"
-                color: "#278b68"
-                font.pixelSize: 15
+                color: window.accentColor
+                font.family: window.uiFontFamily
+                font.pixelSize: 15 * window.fontScale / 100
                 font.bold: true
             }
             MouseArea {
@@ -855,6 +875,40 @@ ApplicationWindow {
                                         radius: 12
                                         color: window.uiPanel
                                         border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: wallpaperColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: wallpaperColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 8
+                                            Label {
+                                                text: "DESKTOP WALLPAPER"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            ComboBox {
+                                                Layout.fillWidth: true
+                                                model: ["Mint", "Ocean", "Sunset", "Midnight"]
+                                                currentIndex: ["Mint", "Ocean", "Sunset", "Midnight"].indexOf(window.wallpaperStyle)
+                                                onActivated: window.wallpaperStyle = model[currentIndex]
+                                            }
+                                            Label {
+                                                text: "Choose the background atmosphere for your workspace."
+                                                color: window.uiMuted
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 10
+                                                wrapMode: Text.WordWrap
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
                                         implicitHeight: accentColumn.implicitHeight + 24
                                         ColumnLayout {
                                             id: accentColumn
@@ -967,6 +1021,55 @@ ApplicationWindow {
                                         radius: 12
                                         color: window.uiPanel
                                         border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: sizingColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: sizingColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 8
+                                            Label {
+                                                text: "DOCK AND ICON SIZE"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            Label {
+                                                text: "Dock size: " + window.dockScale + "%"
+                                                color: window.uiMuted
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 10
+                                            }
+                                            Slider {
+                                                Layout.fillWidth: true
+                                                from: 80
+                                                to: 130
+                                                stepSize: 10
+                                                value: window.dockScale
+                                                onMoved: window.dockScale = Math.round(value)
+                                            }
+                                            Label {
+                                                text: "Desktop icon size: " + window.desktopIconScale + "%"
+                                                color: window.uiMuted
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 10
+                                            }
+                                            Slider {
+                                                Layout.fillWidth: true
+                                                from: 80
+                                                to: 130
+                                                stepSize: 10
+                                                value: window.desktopIconScale
+                                                onMoved: window.desktopIconScale = Math.round(value)
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
                                         implicitHeight: visibilityColumn.implicitHeight + 24
                                         ColumnLayout {
                                             id: visibilityColumn
@@ -979,6 +1082,11 @@ ApplicationWindow {
                                                 font.family: window.uiFontFamily
                                                 font.pixelSize: 11
                                                 font.bold: true
+                                            }
+                                            CheckBox {
+                                                text: "Show top system bar"
+                                                checked: window.showTopBar
+                                                onToggled: window.showTopBar = checked
                                             }
                                             CheckBox {
                                                 text: "Show clock and date"
