@@ -234,7 +234,7 @@ ApplicationWindow {
             color: "#000000"
             opacity: window.wallpaperDim / 100
             visible: window.wallpaperDim > 0
-            z: 1
+            z: 0
         }
 
         Rectangle {
@@ -1229,7 +1229,7 @@ ApplicationWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 10
-                                    visible: window.settingsPage === "Personalization"
+                                    visible: window.settingsPage === "System" || window.settingsPage === "About ST"
                                     Rectangle {
                                         Layout.fillWidth: true
                                         radius: 12
