@@ -234,7 +234,7 @@ ApplicationWindow {
             color: "#000000"
             opacity: window.wallpaperDim / 100
             visible: window.wallpaperDim > 0
-            z: 0
+            z: 0.1
         }
 
         Rectangle {
@@ -775,7 +775,66 @@ ApplicationWindow {
                     window.activeApp === "Settings" ? Math.min(650, parent.height - 60) : 360
             radius: 18
             color: "#ffffff"
-            border.col                Component {
+            border.color: window.darkMode ? "#394956" : "#d1dce4"
+            z: 10
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 48
+                    color: window.uiPanel
+                    radius: 18
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 18
+                        anchors.rightMargin: 12
+
+                        Label {
+                            text: window.activeApp === "Settings" ? "ST Settings" : window.activeApp
+                            color: window.uiText
+                            font.family: window.uiFontFamily
+                            font.pixelSize: 14 * window.fontScale / 100
+                            font.bold: true
+                        }
+                        Item { Layout.fillWidth: true }
+                        Rectangle {
+                            width: 30
+                            height: 30
+                            radius: 9
+                            color: closeMouse.containsMouse ? "#d96c76" : window.uiPanel
+                            border.color: window.darkMode ? "#536572" : "#d5e0e7"
+                            Label {
+                                anchors.centerIn: parent
+                                text: "×"
+                                color: window.uiText
+                                font.pixelSize: 20
+                            }
+                            MouseArea {
+                                id: closeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.activeApp = ""
+                            }
+                        }
+                    }
+                }
+
+                Loader {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    sourceComponent: window.activeApp === "Files" ? filesComponent :
+                                     window.activeApp === "ST Browser" ? browserComponent :
+                                     window.activeApp === "ST Store" ? storeComponent :
+                                     (window.activeApp === "Settings" ? settingsComponent :
+                                     (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
+                }
+
+                Component {
                     id: settingsComponent
 
                     RowLayout {
@@ -1263,41 +1322,6 @@ ApplicationWindow {
                                     font.pixelSize: 9
                                     wrapMode: Text.WordWrap
                                 }
-                            }
-                        }
-                    }
-                }
-
-earance" ? "Desktop theme" :
-                                              window.settingsPage === "Display" ? "Screen layout" :
-                                              window.settingsPage === "Sound" ? "Audio devices" :
-                                              window.settingsPage === "Network" ? "Connection manager" :
-                                              window.settingsPage === "System" ? "Operating system" : "Version"
-                                        color: "#243442"
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
-                                    Label {
-                                        text: window.settingsPage === "Appearance" ? "ST Dark  ·  Default preview theme" :
-                                              window.settingsPage === "Display" ? "Resolution and scaling controls are planned." :
-                                              window.settingsPage === "Sound" ? "Audio controls are planned." :
-                                              window.settingsPage === "Network" ? "Network controls are planned." :
-                                              window.settingsPage === "System" ? "Linux foundation  ·  ST desktop shell" :
-                                              "ST OS Developer Preview 0.1.0"
-                                        color: "#687d8f"
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            Item { Layout.fillHeight: true }
-
-                            Label {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                text: "This is the independent ST Settings interface. These are currently preview screens; hardware and system-level controls will be connected to ST OS services in later development."
-                                color: "#788b9b"
-                                font.pixelSize: 9
                             }
                         }
                     }
