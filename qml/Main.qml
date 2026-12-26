@@ -25,6 +25,7 @@ ApplicationWindow {
     property bool desktopContextOpen: false
     property real contextMenuX: 24
     property real contextMenuY: 60
+    property string desktopCreateType: "folder"
     property string launcherSearch: ""
     property string launcherCategory: "All"
     property string storeSearch: ""
@@ -113,6 +114,43 @@ ApplicationWindow {
         storeLibrary = updatedLibrary
         storeNotice = name + " saved to your local ST Library preview."
     }
+    function desktopIconItems() {
+        var items = [
+            { name: "This PC", glyph: "PC", tint: "#6bb8e8", builtin: true },
+            { name: "Files", glyph: "▤", tint: "#6bb8e8", builtin: true },
+            { name: "Settings", glyph: "⚙", tint: "#8a72c5", builtin: true },
+            { name: "Terminal", glyph: ">_", tint: "#79d9aa", builtin: true },
+            { name: "ST Store", glyph: "▣", tint: "#278b68", builtin: true },
+            { name: "ST Browser", glyph: "◎", tint: "#5a9eb0", builtin: true },
+            { name: "About ST", glyph: "ST", tint: "#e8b96b", builtin: true }
+        ]
+        var custom = fileManager.desktopItems
+        for (var i = 0; i < custom.length; ++i)
+            items.push({ name: custom[i].name, glyph: custom[i].glyph, tint: custom[i].tint,
+                         path: custom[i].path, isDir: custom[i].isDir, builtin: false })
+        return items
+    }
+    function desktopIconPosition(name, index) {
+        var positions = {}
+        try { positions = JSON.parse(userPreferences.desktopIconPositions || "{}") } catch (e) { positions = {} }
+        if (positions[name])
+            return positions[name]
+        return { x: 34, y: 165 + index * 82 }
+    }
+    function saveDesktopIconPosition(name, x, y) {
+        var positions = {}
+        try { positions = JSON.parse(userPreferences.desktopIconPositions || "{}") } catch (e) { positions = {} }
+        positions[name] = { x: Math.max(8, Math.round(x)), y: Math.max(52, Math.round(y)) }
+        userPreferences.desktopIconPositions = JSON.stringify(positions)
+    }
+    function createDesktopItem(type) {
+        desktopCreateType = type
+        desktopNameField.text = type === "folder" ? "New folder" : "New document"
+        desktopContextOpen = false
+        createDesktopDialog.open()
+        desktopNameField.selectAll()
+        desktopNameField.forceActiveFocus()
+    }
     property string activeApp: ""
     property string settingsPage: "Appearance"
     property string dateFormat: userPreferences.dateFormat
@@ -139,6 +177,7 @@ ApplicationWindow {
         property bool reduceMotion: false
         property bool showIconLabels: true
         property int wallpaperDim: 0
+        property string desktopIconPositions: "{}"
     }
 
     property string themeMode: userPreferences.themeMode
@@ -254,7 +293,7 @@ ApplicationWindow {
             onClicked: function(mouse) {
                 if (mouse.button === Qt.RightButton) {
                     window.contextMenuX = Math.max(12, Math.min(mouse.x, parent.width - 232))
-                    window.contextMenuY = Math.max(52, Math.min(mouse.y, parent.height - 190))
+                    window.contextMenuY = Math.max(52, Math.min(mouse.y, parent.height - 270))
                     window.desktopContextOpen = true
                 } else {
                     window.desktopContextOpen = false
@@ -269,7 +308,7 @@ ApplicationWindow {
             x: window.contextMenuX
             y: window.contextMenuY
             width: 220
-            height: 174
+            height: 250
             radius: 14
             color: "#ffffff"
             border.color: "#d8e2e8"
@@ -295,6 +334,8 @@ ApplicationWindow {
                     model: [
                         { title: "Open Terminal", glyph: ">_", target: "Terminal", tint: "#278b68" },
                         { title: "Open Files", glyph: "▤", target: "Files", tint: "#398bc5" },
+                        { title: "New folder", glyph: "+", target: "", action: "folder", tint: "#c18a4d" },
+                        { title: "New document", glyph: "▤", target: "", action: "document", tint: "#398bc5" },
                         { title: "Desktop Settings", glyph: "⚙", target: "Settings", tint: "#8064bd" }
                     ]
 
@@ -330,12 +371,39 @@ ApplicationWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             onClicked: {
-                                window.activeApp = modelData.target
-                                window.desktopContextOpen = false
+                                if (modelData.action === "folder")
+                                    window.createDesktopItem("folder")
+                                else if (modelData.action === "document")
+                                    window.createDesktopItem("document")
+                                else {
+                                    window.activeApp = modelData.target
+                                    window.desktopContextOpen = false
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+
+        Dialog {
+            id: createDesktopDialog
+            modal: true
+            anchors.centerIn: parent
+            width: 340
+            title: window.desktopCreateType === "folder" ? "Create new folder" : "Create new document"
+            standardButtons: Dialog.Ok | Dialog.Cancel
+            contentItem: TextField {
+                id: desktopNameField
+                placeholderText: window.desktopCreateType === "folder" ? "Folder name" : "Document name"
+                selectByMouse: true
+            }
+            onAccepted: {
+                var ok = window.desktopCreateType === "folder"
+                         ? fileManager.createDesktopFolder(desktopNameField.text)
+                         : fileManager.createDesktopTextFile(desktopNameField.text)
+                if (ok)
+                    fileManager.refresh()
             }
         }
 
@@ -396,75 +464,38 @@ ApplicationWindow {
 
         // Desktop welcome text removed for a clean wallpaper-first workspace.
 
-        // Desktop shortcuts
-        Column {
-            x: 34
-            y: 165
+        // Desktop shortcuts: freely movable and their positions are persisted.
+        Item {
+            id: desktopIconLayer
+            anchors.fill: parent
             visible: window.showDesktopIcons
-            spacing: 12
-
             Repeater {
-                model: [
-                    { name: "This PC", glyph: "PC", tint: "#6bb8e8" },
-                    { name: "Files", glyph: "▤", tint: "#6bb8e8" },
-                    { name: "Settings", glyph: "⚙", tint: "#8a72c5" },
-                    { name: "Terminal", glyph: ">_", tint: "#79d9aa" },
-                    { name: "ST Store", glyph: "▣", tint: "#278b68" },
-                    { name: "ST Browser", glyph: "◎", tint: "#5a9eb0" },
-                    { name: "About ST", glyph: "ST", tint: "#e8b96b" }
-                ]
-
+                model: window.desktopIconItems()
                 delegate: Item {
-                    width: 76 * window.desktopIconScale / 100
-                    height: 70 * window.desktopIconScale / 100
+                    id: desktopShortcut
+                    property var savedPosition: window.desktopIconPosition(modelData.name, index)
+                    x: savedPosition.x
+                    y: savedPosition.y
+                    width: 82 * window.desktopIconScale / 100
+                    height: 76 * window.desktopIconScale / 100
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
+                        y: 0
                         width: 48 * window.desktopIconScale / 100
                         height: 48 * window.desktopIconScale / 100
                         radius: 15 * window.desktopIconScale / 100
                         color: "#ffffff"
                         border.color: "#d5e0e7"
-
                         Item {
                             anchors.centerIn: parent
                             width: 30
                             height: 27
                             visible: modelData.name === "This PC"
-
-                            Rectangle {
-                                x: 2
-                                y: 1
-                                width: 26
-                                height: 18
-                                radius: 3
-                                color: "#eaf5fc"
-                                border.color: "#397fae"
-                                border.width: 1.5
-                            }
-                            Rectangle {
-                                x: 13
-                                y: 19
-                                width: 4
-                                height: 4
-                                color: "#397fae"
-                            }
-                            Rectangle {
-                                x: 8
-                                y: 23
-                                width: 14
-                                height: 2
-                                radius: 1
-                                color: "#397fae"
-                            }
-                            Rectangle {
-                                x: 5
-                                y: 5
-                                width: 20
-                                height: 10
-                                radius: 1
-                                color: "#b9dff4"
-                            }
+                            Rectangle { x: 2; y: 1; width: 26; height: 18; radius: 3; color: "#eaf5fc"; border.color: "#397fae"; border.width: 1.5 }
+                            Rectangle { x: 13; y: 19; width: 4; height: 4; color: "#397fae" }
+                            Rectangle { x: 8; y: 23; width: 14; height: 2; radius: 1; color: "#397fae" }
+                            Rectangle { x: 5; y: 5; width: 20; height: 10; radius: 1; color: "#b9dff4" }
                         }
                         Label {
                             anchors.centerIn: parent
@@ -483,23 +514,42 @@ ApplicationWindow {
                         text: modelData.name
                         color: "#263746"
                         font.pixelSize: 11
+                        width: 100
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideMiddle
                     }
                     MouseArea {
+                        id: shortcutMouse
                         anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        drag.target: desktopShortcut
+                        drag.threshold: 8
+                        drag.minimumX: 4
+                        drag.maximumX: desktopIconLayer.width - desktopShortcut.width - 4
+                        drag.minimumY: 48
+                        drag.maximumY: desktopIconLayer.height - desktopShortcut.height - 58
+                        onReleased: window.saveDesktopIconPosition(modelData.name, desktopShortcut.x, desktopShortcut.y)
                         onClicked: {
-                            if (modelData.name === "This PC")
-                                window.activeApp = "This PC"
-                            else if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
-                                window.activeApp = modelData.name
-                            else
-                                appLauncher.launch(modelData.name)
+                            if (modelData.builtin) {
+                                if (modelData.name === "This PC")
+                                    window.activeApp = "This PC"
+                                else if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
+                                    window.activeApp = modelData.name
+                                else
+                                    appLauncher.launch(modelData.name)
+                            } else if (modelData.isDir) {
+                                fileManager.openPath(modelData.path)
+                                window.activeApp = "Files"
+                            } else {
+                                fileManager.openPath(modelData.path)
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Bottom dock
+
         Rectangle {
             id: dock
             anchors.bottom: parent.bottom
