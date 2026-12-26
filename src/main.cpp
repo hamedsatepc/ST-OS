@@ -38,7 +38,7 @@ public:
         QFont font = QGuiApplication::font();
         if (!family.trimmed().isEmpty())
             font.setFamily(family);
-        const int baseSize = font.pointSize() > 0 ? font.pointSize() : 10;
+        constexpr int baseSize = 10;
         font.setPointSize(qBound(7, baseSize * scale / 100, 24));
         QGuiApplication::setFont(font);
     }
