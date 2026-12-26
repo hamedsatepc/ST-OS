@@ -6,6 +6,10 @@
 #include <QFile>
 #include <QFileDevice>
 #include <QFileInfo>
+#include <QProcess>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 #include <QStorageInfo>
 #include <QTextStream>
 #include <QStandardPaths>
@@ -86,6 +90,7 @@ FileSystemModel::FileSystemModel(QObject *parent)
     QFile::setPermissions(trashFiles, privatePermissions);
     QFile::setPermissions(trashInfo, privatePermissions);
     reloadEntries();
+    refreshDiskInfo();
 }
 
 int FileSystemModel::rowCount(const QModelIndex &parent) const
@@ -186,6 +191,74 @@ QString FileSystemModel::clipboardAction() const
 {
     return !clipboardHasItem() ? QString() :
            (m_clipboardIsCut ? QStringLiteral("Move") : QStringLiteral("Copy"));
+}
+
+QVariantList FileSystemModel::diskDevices() const
+{
+    return m_diskDevices;
+}
+
+void FileSystemModel::refreshDiskInfo()
+{
+    QProcess process;
+    process.start(QStringLiteral("lsblk"), {
+        QStringLiteral("--json"), QStringLiteral("--bytes"),
+        QStringLiteral("--output"),
+        QStringLiteral("NAME,PATH,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT,MODEL,TRAN,RM,ROTA,UUID")
+    });
+    if (!process.waitForStarted(2000) || !process.waitForFinished(5000) || process.exitCode() != 0) {
+        setError(QStringLiteral("Could not read disk information. Make sure the lsblk utility is installed."));
+        return;
+    }
+
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(process.readAllStandardOutput(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        setError(QStringLiteral("Disk information returned an invalid response."));
+        return;
+    }
+
+    QVariantList devices;
+    const QJsonArray blockDevices = document.object().value(QStringLiteral("blockdevices")).toArray();
+    for (const QJsonValue &deviceValue : blockDevices) {
+        const QJsonObject device = deviceValue.toObject();
+        QVariantMap disk;
+        disk.insert(QStringLiteral("name"), device.value(QStringLiteral("name")).toString());
+        disk.insert(QStringLiteral("path"), device.value(QStringLiteral("path")).toString());
+        disk.insert(QStringLiteral("sizeBytes"), device.value(QStringLiteral("size")).toVariant());
+        disk.insert(QStringLiteral("type"), device.value(QStringLiteral("type")).toString());
+        disk.insert(QStringLiteral("filesystem"), device.value(QStringLiteral("fstype")).toString());
+        disk.insert(QStringLiteral("label"), device.value(QStringLiteral("label")).toString());
+        disk.insert(QStringLiteral("mountpoint"), device.value(QStringLiteral("mountpoint")).toString());
+        disk.insert(QStringLiteral("model"), device.value(QStringLiteral("model")).toString().trimmed());
+        disk.insert(QStringLiteral("transport"), device.value(QStringLiteral("tran")).toString());
+        disk.insert(QStringLiteral("removable"), device.value(QStringLiteral("rm")).toVariant().toBool());
+        disk.insert(QStringLiteral("rotational"), device.value(QStringLiteral("rota")).toVariant().toBool());
+        disk.insert(QStringLiteral("uuid"), device.value(QStringLiteral("uuid")).toString());
+
+        QVariantList children;
+        const QJsonArray childArray = device.value(QStringLiteral("children")).toArray();
+        for (const QJsonValue &childValue : childArray) {
+            const QJsonObject child = childValue.toObject();
+            QVariantMap partition;
+            partition.insert(QStringLiteral("name"), child.value(QStringLiteral("name")).toString());
+            partition.insert(QStringLiteral("path"), child.value(QStringLiteral("path")).toString());
+            partition.insert(QStringLiteral("sizeBytes"), child.value(QStringLiteral("size")).toVariant());
+            partition.insert(QStringLiteral("type"), child.value(QStringLiteral("type")).toString());
+            partition.insert(QStringLiteral("filesystem"), child.value(QStringLiteral("fstype")).toString());
+            partition.insert(QStringLiteral("label"), child.value(QStringLiteral("label")).toString());
+            partition.insert(QStringLiteral("mountpoint"), child.value(QStringLiteral("mountpoint")).toString());
+            partition.insert(QStringLiteral("uuid"), child.value(QStringLiteral("uuid")).toString());
+            children.append(partition);
+        }
+        disk.insert(QStringLiteral("partitions"), children);
+        devices.append(disk);
+    }
+
+    m_diskDevices = devices;
+    emit diskDevicesChanged();
+    setError(QString());
+    setStatus(QStringLiteral("Disk information updated."));
 }
 
 QVariantList FileSystemModel::desktopItems() const
