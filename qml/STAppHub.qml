@@ -95,13 +95,17 @@ Item {
                 Layout.fillHeight: true
                 clip: true
                 ColumnLayout {
-                    width: parent.width
-                    spacing: 14
+                    width: Math.min(parent.width, 760)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 12
 
                     Rectangle {
                         visible: root.appName === "ST Calculator"
                         Layout.fillWidth: true
-                        Layout.margins: 18
+                        Layout.leftMargin: 14
+                        Layout.rightMargin: 14
+                        Layout.topMargin: 8
+                        Layout.bottomMargin: 8
                         radius: 14
                         color: "#ffffff"
                         border.color: "#e0e8ed"
@@ -150,7 +154,10 @@ Item {
                     Rectangle {
                         visible: root.appName === "ST Text Editor"
                         Layout.fillWidth: true
-                        Layout.margins: 18
+                        Layout.leftMargin: 14
+                        Layout.rightMargin: 14
+                        Layout.topMargin: 8
+                        Layout.bottomMargin: 8
                         radius: 14
                         color: "#ffffff"
                         border.color: "#e0e8ed"
