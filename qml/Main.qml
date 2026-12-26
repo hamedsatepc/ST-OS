@@ -77,6 +77,14 @@ ApplicationWindow {
         { name: "ST Recorder", glyph: "●", description: "Audio recording workspace", category: "Multimedia", tint: "#c75d62" },
         { name: "ST Camera", glyph: "◎", description: "Camera workspace", category: "Multimedia", tint: "#5b9eaa" }
     ]
+    function appIconSource(name) {
+        var key = name.replace(/^ST /, "").toLowerCase()
+        var aliases = { "text editor": "editor", "disk management": "disk", "system monitor": "monitor", "software center": "store", "driver manager": "hardware", "startup manager": "power", "process manager": "monitor", "power manager": "power", "remote desktop": "remote" }
+        key = aliases[key] || key
+        var known = ["files","settings","terminal","disk","monitor","browser","calculator","editor","calendar","clock","pdf","archive","photos","music","video","screenshot","backup","recovery","network","bluetooth","update","ai","code","clipboard","hardware","camera","mail","power","remote","store"]
+        return known.indexOf(key) >= 0 ? "qrc:/qt/qml/STOS/icons/" + key + ".svg" : "qrc:/qt/qml/STOS/icons/monitor.svg"
+    }
+
     function filteredLauncherApps() {
         var result = []
         for (var i = 0; i < launcherApps.length; ++i) {
@@ -804,12 +812,13 @@ ApplicationWindow {
                                     radius: 12
                                     color: "#ffffff"
                                     border.color: "#e0e8ec"
-                                    Label {
+                                    Image {
                                         anchors.centerIn: parent
-                                        text: modelData.glyph
-                                        color: modelData.tint
-                                        font.pixelSize: modelData.name === "ST Terminal" ? 16 : 20
-                                        font.bold: true
+                                        width: 28
+                                        height: 28
+                                        source: window.appIconSource(modelData.name)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
                                     }
                                 }
                                 ColumnLayout {
