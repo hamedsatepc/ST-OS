@@ -92,7 +92,7 @@ ApplicationWindow {
         }
         key = aliases[key] || key.replace(/^st /, "")
         var known = ["files","settings","terminal","disk","monitor","browser","calculator","editor","calendar","clock","pdf","archive","photos","music","video","screenshot","backup","recovery","network","bluetooth","update","ai","code","clipboard","hardware","camera","mail","power","remote","store","recorder","this-pc","about"]
-        return known.indexOf(key) >= 0 ? "qrc:/qt/qml/STOS/icons/" + key + ".svg" : "qrc:/qt/qml/STOS/icons/monitor.svg"
+        return known.indexOf(key) >= 0 ? "qrc:/STOS/icons/" + key + ".svg" : "qrc:/STOS/icons/monitor.svg"
     }
 
     function filteredLauncherApps() {
