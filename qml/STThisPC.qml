@@ -53,8 +53,11 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; Layout.topMargin: 18; spacing: 10
                     Label { text: "FOLDERS"; color: "#82929d"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1.2 }
-                    GridLayout {
-                        Layout.fillWidth: true; columns: width > 620 ? 3 : 2; rowSpacing: 9; columnSpacing: 9
+                    Flow {
+                        id: folderFlow
+                        Layout.fillWidth: true
+                        width: parent.width
+                        spacing: 10
                         Repeater {
                             model: [
                                 { name: "Desktop", glyph: "▧", tint: "#b28a54", place: "Desktop" },
@@ -68,24 +71,51 @@ Item {
                                 { name: "Trash", glyph: "▱", tint: "#89949c", place: "Trash" }
                             ]
                             delegate: Rectangle {
-                                Layout.fillWidth: true; Layout.preferredHeight: 65; radius: 11
+                                width: Math.max(220, (folderFlow.width - folderFlow.spacing) / 2)
+                                height: 68
+                                radius: 11
                                 color: folderMouse.containsMouse ? "#edf5f2" : "#ffffff"
                                 border.color: folderMouse.containsMouse ? "#b9d8ca" : "#e1e9ed"
-                                RowLayout {
-                                    anchors.fill: parent; anchors.margins: 10; spacing: 10
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 12
                                     Rectangle {
-                                        width: 38; height: 38; radius: 10; color: "#f1f5f7"
-                                        Label { anchors.centerIn: parent; text: modelData.glyph; color: modelData.tint; font.pixelSize: 20; font.bold: true }
+                                        width: 44
+                                        height: 44
+                                        radius: 10
+                                        color: "#f1f5f7"
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: modelData.glyph
+                                            color: modelData.tint
+                                            font.pixelSize: 21
+                                            font.bold: true
+                                        }
                                     }
-                                    ColumnLayout {
-                                        Layout.fillWidth: true; spacing: 2
-                                        Label { text: modelData.name; color: root.ink; font.pixelSize: 10; font.bold: true }
-                                        Label { text: "Folder"; color: root.muted; font.pixelSize: 8 }
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 3
+                                        Label {
+                                            text: modelData.name
+                                            color: root.ink
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+                                        Label {
+                                            text: "Folder"
+                                            color: root.muted
+                                            font.pixelSize: 9
+                                        }
                                     }
-                                    Label { text: "›"; color: "#9aa8b1"; font.pixelSize: 20 }
+                                    Item { width: 1; height: 1 }
                                 }
                                 MouseArea {
-                                    id: folderMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    id: folderMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
                                     onClicked: root.openLocation(fileManager.standardPath(modelData.place))
                                 }
                             }
