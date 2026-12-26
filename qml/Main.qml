@@ -157,8 +157,16 @@ ApplicationWindow {
 
     onThemeModeChanged: userPreferences.themeMode = themeMode
     onAccentColorChanged: userPreferences.accentColor = accentColor
-    onUiFontFamilyChanged: userPreferences.fontFamily = uiFontFamily
-    onFontScaleChanged: userPreferences.fontScale = fontScale
+    onUiFontFamilyChanged: {
+        userPreferences.fontFamily = uiFontFamily
+        appLauncher.setApplicationFont(uiFontFamily, fontScale)
+    }
+    onFontScaleChanged: {
+        userPreferences.fontScale = fontScale
+        appLauncher.setApplicationFont(uiFontFamily, fontScale)
+    }
+
+    Component.onCompleted: appLauncher.setApplicationFont(uiFontFamily, fontScale)
     onWallpaperStyleChanged: userPreferences.wallpaperStyle = wallpaperStyle
     onDockScaleChanged: userPreferences.dockScale = dockScale
     onDesktopIconScaleChanged: userPreferences.desktopIconScale = desktopIconScale
