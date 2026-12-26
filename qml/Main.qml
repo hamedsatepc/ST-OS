@@ -745,155 +745,86 @@ ApplicationWindow {
                 Component {
                     id: terminalComponent
 
-                    ColumnLayout {
+                    Item {
                         anchors.fill: parent
-                        anchors.margins: 20
-                        spacing: 13
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 9
-
-                            Rectangle {
-                                width: 34
-                                height: 34
-                                radius: 11
-                                color: "#e5f3ed"
-                                Label {
-                                    anchors.centerIn: parent
-                                    text: ">_"
-                                    color: "#238b68"
-                                    font.family: "monospace"
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                }
+                        function executeTerminalLine() {
+                            var current = terminalConsole.text
+                            var lineStart = current.lastIndexOf("\n") + 1
+                            var commandLine = current.substring(lineStart).trim()
+                            if (commandLine.startsWith("$"))
+                                commandLine = commandLine.substring(1).trim()
+                            if (commandLine.length === 0) {
+                                terminalConsole.text += "\n$ "
+                                terminalConsole.cursorPosition = terminalConsole.length
+                                return
                             }
 
-                            ColumnLayout {
-                                spacing: 1
-                                Label {
-                                    text: "Terminal"
-                                    color: "#243746"
-                                    font.pixelSize: 14
-                                    font.weight: Font.DemiBold
-                                }
-                                Label {
-                                    text: "ST command line"
-                                    color: "#84929e"
-                                    font.pixelSize: 9
-                                }
+                            terminalConsole.text += "\n"
+                            if (commandLine === "clear") {
+                                terminalConsole.text = ""
+                            } else if (commandLine === "exit") {
+                                window.activeApp = ""
+                                return
+                            } else if (commandLine === "help") {
+                                terminalConsole.text +=
+                                    "ST SHELL — BUILT-IN COMMANDS\n" +
+                                    "  help              Show this help\n" +
+                                    "  clear             Clear the terminal\n" +
+                                    "  exit              Close ST Terminal\n" +
+                                    "  st help           Show ST command reference\n" +
+                                    "  st version        Show system version\n" +
+                                    "  st info           Show system information\n" +
+                                    "  st apps           List ST applications\n" +
+                                    "  st open <app>     Open an ST application\n" +
+                                    "  st pwd            Show current directory\n" +
+                                    "\nLinux commands such as ls, cd, pwd, cat and mkdir are also available.\n"
+                            } else {
+                                var result = appLauncher.runCommand(commandLine)
+                                if (result === "__ST_CLEAR__")
+                                    terminalConsole.text = ""
+                                else if (result.length > 0)
+                                    terminalConsole.text += result
+                                if (!terminalConsole.text.endsWith("\n") && terminalConsole.text.length > 0)
+                                    terminalConsole.text += "\n"
                             }
 
-                            Item { Layout.fillWidth: true }
-
-                            Rectangle {
-                                radius: 10
-                                color: "#edf5f1"
-                                implicitWidth: 105
-                                implicitHeight: 27
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Rectangle {
-                                        width: 6
-                                        height: 6
-                                        radius: 3
-                                        color: "#35a477"
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                    Label {
-                                        text: "LOCAL SESSION"
-                                        color: "#43836b"
-                                        font.pixelSize: 8
-                                        font.bold: true
-                                    }
-                                }
-                            }
+                            terminalConsole.text += "$ "
+                            terminalConsole.cursorPosition = terminalConsole.length
                         }
 
                         TextArea {
-                            id: terminalOutput
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            readOnly: true
+                            id: terminalConsole
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            focus: true
                             selectByMouse: true
                             wrapMode: TextEdit.Wrap
-                            color: "#344653"
-                            selectionColor: "#c5e8dc"
-                            selectedTextColor: "#1d2b38"
+                            color: "#dce8e4"
+                            selectionColor: "#315b4b"
+                            selectedTextColor: "#ffffff"
                             font.family: "monospace"
-                            font.pixelSize: 11
-                            padding: 16
-                            text: "ST Terminal 0.1.0\nType help to view available commands.\n\n"
+                            font.pixelSize: 12
+                            padding: 18
+                            text: "ST Terminal 0.2.0\nST Shell ready. Type 'help' for commands.\n\n$ "
                             background: Rectangle {
-                                color: "#fbfcfd"
-                                radius: 12
-                                border.color: "#e4eaee"
+                                color: "#111a1d"
+                                radius: 14
+                                border.color: terminalConsole.activeFocus ? "#39785e" : "#26383a"
                                 border.width: 1
                             }
-                        }
 
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 46
-                            radius: 12
-                            color: "#ffffff"
-                            border.color: terminalInput.activeFocus ? "#8bc9ae" : "#e0e7eb"
-                            border.width: 1
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 13
-                                anchors.rightMargin: 6
-                                spacing: 9
-
-                                Label {
-                                    text: "$"
-                                    color: "#26966c"
-                                    font.family: "monospace"
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                }
-
-                                TextField {
-                                    id: terminalInput
-                                    Layout.fillWidth: true
-                                    placeholderText: "Enter a command..."
-                                    color: "#263746"
-                                    placeholderTextColor: "#9aa7b1"
-                                    font.family: "monospace"
-                                    font.pixelSize: 11
-                                    selectByMouse: true
-                                    background: Item {}
-                                    onAccepted: {
-                                        var command = text.trim()
-                                        if (command.length > 0) {
-                                            terminalOutput.text += appLauncher.currentPath() + " $ " + command + "\n"
-                                            if (command === "clear") {
-                                                terminalOutput.text = ""
-                                            } else if (command === "exit") {
-                                                window.activeApp = ""
-                                            } else if (command === "help") {
-                                                terminalOutput.text += "Commands run through the system shell.\nBuilt-ins: cd, clear, exit, help\n"
-                                            } else {
-                                                var result = appLauncher.runCommand(command)
-                                                if (result === "__ST_CLEAR__")
-                                                    terminalOutput.text = ""
-                                                else if (result.length > 0)
-                                                    terminalOutput.text += result
-                                            }
-                                            terminalOutput.cursorPosition = terminalOutput.length
-                                        }
-                                        text = ""
-                                    }
-                                }
-
-                                Button {
-                                    text: "Run"
-                                    implicitWidth: 58
-                                    implicitHeight: 34
-                                    onClicked: terminalInput.accepted()
-                                }
+                            Keys.onReturnPressed: function(event) {
+                                event.accepted = true
+                                parent.executeTerminalLine()
+                            }
+                            Keys.onEnterPressed: function(event) {
+                                event.accepted = true
+                                parent.executeTerminalLine()
+                            }
+                            Component.onCompleted: {
+                                cursorPosition = length
+                                forceActiveFocus()
                             }
                         }
                     }
