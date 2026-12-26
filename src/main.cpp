@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include <QFont>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -30,6 +31,16 @@ public:
     Q_INVOKABLE QString currentPath() const
     {
         return m_workingDirectory.absolutePath();
+    }
+
+    Q_INVOKABLE void setApplicationFont(const QString &family, int scale)
+    {
+        QFont font = QGuiApplication::font();
+        if (!family.trimmed().isEmpty())
+            font.setFamily(family);
+        const int baseSize = font.pointSize() > 0 ? font.pointSize() : 10;
+        font.setPointSize(qBound(7, baseSize * scale / 100, 24));
+        QGuiApplication::setFont(font);
     }
 
     Q_INVOKABLE QString runCommand(const QString &command)
