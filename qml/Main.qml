@@ -199,7 +199,7 @@ ApplicationWindow {
         MouseArea {
             id: desktopContextArea
             anchors.fill: parent
-            z: 1
+            z: 0
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: function(mouse) {
                 if (mouse.button === Qt.RightButton) {
