@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt.labs.settings 1.1
 
 ApplicationWindow {
     id: window
@@ -114,6 +115,57 @@ ApplicationWindow {
     }
     property string activeApp: ""
     property string settingsPage: "Appearance"
+
+    Settings {
+        id: userPreferences
+        category: "Desktop"
+        property string themeMode: "light"
+        property string accentColor: "#278b68"
+        property string fontFamily: "Noto Sans"
+        property int fontScale: 100
+        property bool showClock: true
+        property bool showWelcome: true
+        property bool showDesktopIcons: true
+        property bool showDock: true
+    }
+
+    property string themeMode: userPreferences.themeMode
+    property string accentColor: userPreferences.accentColor
+    property string uiFontFamily: userPreferences.fontFamily
+    property int fontScale: userPreferences.fontScale
+    property bool showClock: userPreferences.showClock
+    property bool showWelcome: userPreferences.showWelcome
+    property bool showDesktopIcons: userPreferences.showDesktopIcons
+    property bool showDock: userPreferences.showDock
+    property bool darkMode: themeMode === "dark" ||
+                            (themeMode === "auto" &&
+                             (new Date().getHours() >= 19 || new Date().getHours() < 7))
+    property color uiBackground: darkMode ? "#151d25" : "#f5f8fa"
+    property color uiSurface: darkMode ? "#202b35" : "#ffffff"
+    property color uiPanel: darkMode ? "#263440" : "#eaf0f4"
+    property color uiText: darkMode ? "#edf3f6" : "#1d2b38"
+    property color uiMuted: darkMode ? "#a4b4bf" : "#65798b"
+
+    onThemeModeChanged: userPreferences.themeMode = themeMode
+    onAccentColorChanged: userPreferences.accentColor = accentColor
+    onUiFontFamilyChanged: userPreferences.fontFamily = uiFontFamily
+    onFontScaleChanged: userPreferences.fontScale = fontScale
+    onShowClockChanged: userPreferences.showClock = showClock
+    onShowWelcomeChanged: userPreferences.showWelcome = showWelcome
+    onShowDesktopIconsChanged: userPreferences.showDesktopIcons = showDesktopIcons
+    onShowDockChanged: userPreferences.showDock = showDock
+
+    function resetDesktopSettings() {
+        themeMode = "light"
+        accentColor = "#278b68"
+        uiFontFamily = "Noto Sans"
+        fontScale = 100
+        showClock = true
+        showWelcome = true
+        showDesktopIcons = true
+        showDock = true
+    }
+
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
     property string dateText: Qt.formatDateTime(new Date(), "ddd, dd MMM")
 
@@ -129,10 +181,18 @@ ApplicationWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: "#f5f8fa"
+        color: window.uiBackground
 
         STWallpaper {
             anchors.fill: parent
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            visible: window.darkMode
+            color: "#101820"
+            opacity: 0.78
+            z: 0
         }
 
         // Desktop right-click surface. It sits above the wallpaper and below desktop icons.
@@ -236,8 +296,8 @@ ApplicationWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             height: 42
-            color: "#ffffff"
-            opacity: 0.94
+            color: window.uiSurface
+            opacity: 0.96
 
             RowLayout {
                 anchors.fill: parent
@@ -247,33 +307,38 @@ ApplicationWindow {
 
                 Label {
                     text: "ST"
-                    color: "#79e0b0"
+                    color: window.accentColor
                     font.pixelSize: 17
                     font.bold: true
                 }
                 Label {
                     text: "ST OS"
-                    color: "#243442"
+                    color: window.uiText
+                    font.family: window.uiFontFamily
                     font.pixelSize: 12
                     font.bold: true
                 }
                 Label {
                     text: "DESKTOP PREVIEW"
-                    color: "#718394"
+                    color: window.uiMuted
+                    font.family: window.uiFontFamily
                     font.pixelSize: 10
                     font.letterSpacing: 1.4
                 }
                 Item { Layout.fillWidth: true }
                 Label {
                     text: "●  SYSTEM ONLINE"
-                    color: "#79e0b0"
+                    color: window.accentColor
+                    font.family: window.uiFontFamily
                     font.pixelSize: 10
                     font.letterSpacing: 0.8
                 }
                 Label {
                     text: window.clockText + "   " + window.dateText
-                    color: "#263746"
-                    font.pixelSize: 11
+                    visible: window.showClock
+                    color: window.uiText
+                    font.family: window.uiFontFamily
+                    font.pixelSize: 11 * window.fontScale / 100
                 }
             }
         }
@@ -282,18 +347,21 @@ ApplicationWindow {
         Column {
             x: 34
             y: 76
+            visible: window.showWelcome
             spacing: 7
 
             Label {
                 text: "Good day."
-                color: "#1d2b38"
-                font.pixelSize: 34
+                color: window.uiText
+                font.family: window.uiFontFamily
+                font.pixelSize: 34 * window.fontScale / 100
                 font.weight: Font.Light
             }
             Label {
                 text: "Welcome to your workspace."
-                color: "#687b8d"
-                font.pixelSize: 13
+                color: window.uiMuted
+                font.family: window.uiFontFamily
+                font.pixelSize: 13 * window.fontScale / 100
             }
         }
 
@@ -301,6 +369,7 @@ ApplicationWindow {
         Column {
             x: 34
             y: 165
+            visible: window.showDesktopIcons
             spacing: 12
 
             Repeater {
@@ -362,8 +431,9 @@ ApplicationWindow {
             anchors.bottomMargin: 14
             width: 310
             height: 48
+            visible: window.showDock
             radius: 16
-            color: "#ffffff"
+            color: window.uiSurface
             border.color: "#d3dee6"
             opacity: 0.97
 
@@ -423,7 +493,7 @@ ApplicationWindow {
             width: 44
             height: 44
             radius: 14
-            color: window.startMenuOpen ? "#315b55" : "#e8eff3"
+            color: window.startMenuOpen ? window.accentColor : (window.darkMode ? "#263440" : "#e8eff3")
             border.color: "#a8cfc0"
 
             Label {
@@ -450,8 +520,8 @@ ApplicationWindow {
             width: Math.min(430, parent.width - 44)
             height: Math.min(500, parent.height - 120)
             radius: 22
-            color: "#fbfdfe"
-            border.color: "#d4e1e6"
+            color: window.uiSurface
+            border.color: window.darkMode ? "#394956" : "#d4e1e6"
             z: 20
 
             ColumnLayout {
@@ -649,102 +719,46 @@ ApplicationWindow {
                     window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) : 360
             radius: 18
             color: "#ffffff"
-            border.color: "#d1dce4"
-            z: 10
-
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 0
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 48
-                    color: "#eaf0f4"
-                    radius: 18
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 18
-                        anchors.rightMargin: 12
-
-                        Label {
-                            text: window.activeApp
-                            color: "#1d2b38"
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
-                        Item { Layout.fillWidth: true }
-                        Rectangle {
-                            width: 28
-                            height: 28
-                            radius: 8
-                            color: closeMouse.containsMouse ? "#d96c76" : "#344b61"
-                            Label {
-                                anchors.centerIn: parent
-                                text: "×"
-                                color: "#ffffff"
-                                font.pixelSize: 19
-                            }
-                            MouseArea {
-                                id: closeMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: window.activeApp = ""
-                            }
-                        }
-                    }
-                }
-
-                Loader {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    sourceComponent: window.activeApp === "Files" ? filesComponent :
-                                     window.activeApp === "ST Browser" ? browserComponent :
-                                     window.activeApp === "ST Store" ? storeComponent :
-                                     (window.activeApp === "Settings" ? settingsComponent :
-                                     (window.activeApp === "Terminal" ? terminalComponent : genericComponent))
-                }
-
-                Component {
+            border.col                Component {
                     id: settingsComponent
 
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 18
-                        spacing: 18
+                        spacing: 16
 
                         ColumnLayout {
-                            Layout.preferredWidth: 170
+                            Layout.preferredWidth: 154
                             Layout.fillHeight: true
                             spacing: 7
 
                             Label {
                                 text: "ST SETTINGS"
-                                color: "#79e0b0"
-                                font.pixelSize: 10
+                                color: window.accentColor
+                                font.family: window.uiFontFamily
+                                font.pixelSize: 10 * window.fontScale / 100
                                 font.bold: true
                                 font.letterSpacing: 1.2
                             }
 
                             Repeater {
-                                model: ["Appearance", "Display", "Sound", "Network", "System", "About ST"]
-
+                                model: ["Appearance", "Display", "System", "About ST"]
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
-                                    height: 36
+                                    height: 38
                                     radius: 9
-                                    color: window.settingsPage === modelData ? "#dceee8" : "transparent"
-                                    border.color: window.settingsPage === modelData ? "#a6cfc0" : "transparent"
-
+                                    color: window.settingsPage === modelData
+                                           ? (window.darkMode ? "#354b55" : "#dceee8") : "transparent"
+                                    border.color: window.settingsPage === modelData ? window.accentColor : "transparent"
                                     Label {
                                         anchors.left: parent.left
                                         anchors.leftMargin: 11
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData
-                                        color: window.settingsPage === modelData ? "#1d2b38" : "#65798b"
-                                        font.pixelSize: 11
+                                        color: window.settingsPage === modelData ? window.uiText : window.uiMuted
+                                        font.family: window.uiFontFamily
+                                        font.pixelSize: 11 * window.fontScale / 100
                                     }
-
                                     MouseArea {
                                         anchors.fill: parent
                                         onClicked: window.settingsPage = modelData
@@ -754,57 +768,284 @@ ApplicationWindow {
                             Item { Layout.fillHeight: true }
                             Label {
                                 text: "ST OS  ·  0.1.0"
-                                color: "#788b9b"
-                                font.pixelSize: 9
+                                color: window.uiMuted
+                                font.family: window.uiFontFamily
+                                font.pixelSize: 9 * window.fontScale / 100
                             }
                         }
 
                         Rectangle {
                             Layout.fillHeight: true
                             width: 1
-                            color: "#d5e0e7"
+                            color: window.darkMode ? "#394956" : "#d5e0e7"
                         }
 
-                        ColumnLayout {
+                        ScrollView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            spacing: 12
+                            clip: true
 
-                            Label {
-                                text: window.settingsPage
-                                color: "#1d2b38"
-                                font.pixelSize: 23
-                                font.bold: true
+                            ColumnLayout {
+                                width: parent.width
+                                spacing: 14
+
+                                Label {
+                                    text: window.settingsPage
+                                    color: window.uiText
+                                    font.family: window.uiFontFamily
+                                    font.pixelSize: 24 * window.fontScale / 100
+                                    font.bold: true
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    color: window.uiMuted
+                                    font.family: window.uiFontFamily
+                                    font.pixelSize: 11 * window.fontScale / 100
+                                    text: window.settingsPage === "Appearance"
+                                          ? "Choose the visual style, accent color and typography for your ST desktop."
+                                          : window.settingsPage === "Display"
+                                            ? "Control desktop elements and interface scale."
+                                            : window.settingsPage === "System"
+                                              ? "ST desktop preferences and local configuration."
+                                              : "ST OS Developer Preview 0.1.0"
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: window.settingsPage === "Appearance"
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: themeColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: themeColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 8
+                                            Label {
+                                                text: "COLOR MODE"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            Label {
+                                                text: "Switch between light, dark and automatic mode."
+                                                color: window.uiMuted
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 10
+                                            }
+                                            ComboBox {
+                                                Layout.fillWidth: true
+                                                model: ["Light", "Dark", "Automatic"]
+                                                currentIndex: window.themeMode === "dark" ? 1 : window.themeMode === "auto" ? 2 : 0
+                                                onActivated: window.themeMode = currentIndex === 1 ? "dark" : currentIndex === 2 ? "auto" : "light"
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: accentColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: accentColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 9
+                                            Label {
+                                                text: "ACCENT COLOR"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            RowLayout {
+                                                spacing: 10
+                                                Repeater {
+                                                    model: ["#278b68", "#398bc5", "#8064bd", "#d18b42", "#d45d75", "#279ca0"]
+                                                    delegate: Rectangle {
+                                                        required property string modelData
+                                                        width: 27
+                                                        height: 27
+                                                        radius: 14
+                                                        color: modelData
+                                                        border.width: window.accentColor === modelData ? 3 : 1
+                                                        border.color: window.accentColor === modelData ? window.uiText : "#00000022"
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            onClicked: window.accentColor = modelData
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            Label {
+                                                text: "Selected: " + window.accentColor
+                                                color: window.uiMuted
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 9
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: fontColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: fontColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 8
+                                            Label {
+                                                text: "TYPOGRAPHY"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            ComboBox {
+                                                Layout.fillWidth: true
+                                                model: ["Noto Sans", "DejaVu Sans", "Liberation Sans", "Monospace"]
+                                                currentIndex: Math.max(0, model.indexOf(window.uiFontFamily))
+                                                onActivated: window.uiFontFamily = model[currentIndex]
+                                            }
+                                            Label {
+                                                text: "Preview · ST OS — The desktop, your way."
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 14 * window.fontScale / 100
+                                            }
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: window.settingsPage === "Display"
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: scaleColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: scaleColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 8
+                                            Label {
+                                                text: "INTERFACE SCALE"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            ComboBox {
+                                                Layout.fillWidth: true
+                                                model: ["Compact · 90%", "Normal · 100%", "Large · 110%", "Extra large · 120%"]
+                                                currentIndex: window.fontScale === 90 ? 0 : window.fontScale === 110 ? 2 : window.fontScale === 120 ? 3 : 1
+                                                onActivated: window.fontScale = [90, 100, 110, 120][currentIndex]
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: visibilityColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: visibilityColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 8
+                                            Label {
+                                                text: "DESKTOP ELEMENTS"
+                                                color: window.uiText
+                                                font.family: window.uiFontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            CheckBox {
+                                                text: "Show clock and date"
+                                                checked: window.showClock
+                                                onToggled: window.showClock = checked
+                                            }
+                                            CheckBox {
+                                                text: "Show welcome message"
+                                                checked: window.showWelcome
+                                                onToggled: window.showWelcome = checked
+                                            }
+                                            CheckBox {
+                                                text: "Show desktop icons"
+                                                checked: window.showDesktopIcons
+                                                onToggled: window.showDesktopIcons = checked
+                                            }
+                                            CheckBox {
+                                                text: "Show bottom dock"
+                                                checked: window.showDock
+                                                onToggled: window.showDock = checked
+                                            }
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    visible: window.settingsPage === "System" || window.settingsPage === "About ST"
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: systemInfo.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: systemInfo
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 6
+                                            Label { text: "ST OS"; color: window.uiText; font.pixelSize: 16; font.bold: true }
+                                            Label { text: "Version 0.1.0 · Developer Preview"; color: window.uiMuted; font.pixelSize: 10 }
+                                            Label { text: "Desktop shell: ST Desktop"; color: window.uiMuted; font.pixelSize: 10 }
+                                            Label { text: "Foundation: Linux"; color: window.uiMuted; font.pixelSize: 10 }
+                                            Label { text: "Settings storage: local application preferences"; color: window.uiMuted; font.pixelSize: 10 }
+                                        }
+                                    }
+                                    Button {
+                                        text: "Reset all desktop settings"
+                                        onClicked: window.resetDesktopSettings()
+                                    }
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    visible: window.settingsPage === "Appearance" || window.settingsPage === "Display"
+                                    text: "Changes are saved automatically on this computer."
+                                    color: window.accentColor
+                                    font.family: window.uiFontFamily
+                                    font.pixelSize: 9
+                                    wrapMode: Text.WordWrap
+                                }
                             }
+                        }
+                    }
+                }
 
-                            Label {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                color: "#65798b"
-                                font.pixelSize: 12
-                                text: window.settingsPage === "Appearance" ? "Personalize the look and feel of ST OS." :
-                                      window.settingsPage === "Display" ? "Display preferences for the ST desktop." :
-                                      window.settingsPage === "Sound" ? "Sound preferences and output devices." :
-                                      window.settingsPage === "Network" ? "Network status and connection preferences." :
-                                      window.settingsPage === "System" ? "System information and core preferences." :
-                                      "Information about this ST OS preview."
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: 74
-                                radius: 11
-                                color: "#eaf0f4"
-                                border.color: "#d5e0e7"
-
-                                Column {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 14
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 5
-
-                                    Label {
-                                        text: window.settingsPage === "Appearance" ? "Desktop theme" :
+earance" ? "Desktop theme" :
                                               window.settingsPage === "Display" ? "Screen layout" :
                                               window.settingsPage === "Sound" ? "Audio devices" :
                                               window.settingsPage === "Network" ? "Connection manager" :
