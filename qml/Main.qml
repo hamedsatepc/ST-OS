@@ -405,6 +405,7 @@ ApplicationWindow {
 
             Repeater {
                 model: [
+                    { name: "This PC", glyph: "PC", tint: "#6bb8e8" },
                     { name: "Files", glyph: "▤", tint: "#6bb8e8" },
                     { name: "Settings", glyph: "⚙", tint: "#8a72c5" },
                     { name: "Terminal", glyph: ">_", tint: "#79d9aa" },
@@ -425,8 +426,49 @@ ApplicationWindow {
                         color: "#ffffff"
                         border.color: "#d5e0e7"
 
+                        Item {
+                            anchors.centerIn: parent
+                            width: 30
+                            height: 27
+                            visible: modelData.name === "This PC"
+
+                            Rectangle {
+                                x: 2
+                                y: 1
+                                width: 26
+                                height: 18
+                                radius: 3
+                                color: "#eaf5fc"
+                                border.color: "#397fae"
+                                border.width: 1.5
+                            }
+                            Rectangle {
+                                x: 13
+                                y: 19
+                                width: 4
+                                height: 4
+                                color: "#397fae"
+                            }
+                            Rectangle {
+                                x: 8
+                                y: 23
+                                width: 14
+                                height: 2
+                                radius: 1
+                                color: "#397fae"
+                            }
+                            Rectangle {
+                                x: 5
+                                y: 5
+                                width: 20
+                                height: 10
+                                radius: 1
+                                color: "#b9dff4"
+                            }
+                        }
                         Label {
                             anchors.centerIn: parent
+                            visible: modelData.name !== "This PC"
                             text: modelData.glyph
                             color: modelData.tint
                             font.pixelSize: modelData.name === "Terminal" ? 16 : 22
@@ -445,7 +487,9 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
+                            if (modelData.name === "This PC")
+                                window.activeApp = "Files"
+                            else if (modelData.name === "Files" || modelData.name === "About ST" || modelData.name === "Settings" || modelData.name === "Terminal" || modelData.name === "ST Store" || modelData.name === "ST Browser")
                                 window.activeApp = modelData.name
                             else
                                 appLauncher.launch(modelData.name)
