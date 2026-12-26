@@ -22,6 +22,7 @@ class FileSystemModel final : public QAbstractListModel
     Q_PROPERTY(bool clipboardHasItem READ clipboardHasItem NOTIFY clipboardChanged)
     Q_PROPERTY(QString clipboardAction READ clipboardAction NOTIFY clipboardChanged)
     Q_PROPERTY(QVariantList storageVolumes READ storageVolumes NOTIFY storageVolumesChanged)
+    Q_PROPERTY(QVariantList desktopItems READ desktopItems NOTIFY desktopItemsChanged)
 
 public:
     enum Roles {
@@ -55,6 +56,7 @@ public:
     bool clipboardHasItem() const;
     QString clipboardAction() const;
     QVariantList storageVolumes() const;
+    QVariantList desktopItems() const;
 
     void setSearchQuery(const QString &query);
     void setShowHidden(bool enabled);
@@ -75,6 +77,8 @@ public:
 
     Q_INVOKABLE bool createFolder(const QString &name);
     Q_INVOKABLE bool createTextFile(const QString &name);
+    Q_INVOKABLE bool createDesktopFolder(const QString &name);
+    Q_INVOKABLE bool createDesktopTextFile(const QString &name);
     Q_INVOKABLE bool renameItem(int row, const QString &newName);
     Q_INVOKABLE bool renamePath(const QString &path, const QString &newName);
 
@@ -102,6 +106,7 @@ signals:
     void countChanged();
     void clipboardChanged();
     void storageVolumesChanged();
+    void desktopItemsChanged();
 
 private:
     void setStatus(const QString &message);
