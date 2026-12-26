@@ -77,8 +77,16 @@ Item {
                     spacing: 14
                     Rectangle {
                         width: 44; height: 44; radius: 12
-                        color: "#e8f3ee"
-                        Label { anchors.centerIn: parent; text: root.appName.replace("ST ", "").slice(0, 2).toUpperCase(); color: root.accent; font.pixelSize: 15; font.bold: true }
+                        color: "#f5f8fa"
+                        border.color: "#e2e9ed"
+                        Image {
+                            anchors.centerIn: parent
+                            width: 30
+                            height: 30
+                            source: "qrc:/qt/qml/STOS/icons/" + root.appName.replace(/^ST /, "").toLowerCase().replace("text editor", "editor").replace("driver manager", "hardware").replace("startup manager", "power").replace("power manager", "power").replace("remote desktop", "remote") + ".svg"
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                        }
                     }
                     ColumnLayout {
                         spacing: 3
