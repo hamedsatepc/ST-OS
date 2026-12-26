@@ -53,11 +53,12 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; Layout.topMargin: 18; spacing: 10
                     Label { text: "FOLDERS"; color: "#82929d"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1.2 }
-                    Flow {
-                        id: folderFlow
+                    GridLayout {
+                        id: folderGrid
                         Layout.fillWidth: true
-                        width: parent.width
-                        spacing: 10
+                        columns: width >= 720 ? 3 : width >= 460 ? 2 : 1
+                        rowSpacing: 10
+                        columnSpacing: 10
                         Repeater {
                             model: [
                                 { name: "Desktop", glyph: "▧", tint: "#b28a54", place: "Desktop" },
@@ -71,8 +72,8 @@ Item {
                                 { name: "Trash", glyph: "▱", tint: "#89949c", place: "Trash" }
                             ]
                             delegate: Rectangle {
-                                width: Math.max(220, (folderFlow.width - folderFlow.spacing) / 2)
-                                height: 68
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 68
                                 radius: 11
                                 color: folderMouse.containsMouse ? "#edf5f2" : "#ffffff"
                                 border.color: folderMouse.containsMouse ? "#b9d8ca" : "#e1e9ed"
