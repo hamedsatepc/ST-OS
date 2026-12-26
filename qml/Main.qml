@@ -127,7 +127,7 @@ ApplicationWindow {
         property string accentColor: "#278b68"
         property string fontFamily: "Noto Sans"
         property int fontScale: 100
-        property string wallpaperStyle: "Mint"
+        property string wallpaperStyle: "Saturn"
         property int dockScale: 100
         property int desktopIconScale: 100
         property bool showTopBar: true
@@ -193,7 +193,7 @@ ApplicationWindow {
         accentColor = "#278b68"
         uiFontFamily = "Noto Sans"
         fontScale = 100
-        wallpaperStyle = "Mint"
+        wallpaperStyle = "Saturn"
         dockScale = 100
         desktopIconScale = 100
         showTopBar = true
@@ -968,8 +968,8 @@ ApplicationWindow {
                                             }
                                             ComboBox {
                                                 Layout.fillWidth: true
-                                                model: ["Mint", "Ocean", "Sunset", "Midnight"]
-                                                currentIndex: ["Mint", "Ocean", "Sunset", "Midnight"].indexOf(window.wallpaperStyle)
+                                                model: ["Saturn", "Mint", "Ocean", "Sunset", "Midnight"]
+                                                currentIndex: ["Saturn", "Mint", "Ocean", "Sunset", "Midnight"].indexOf(window.wallpaperStyle)
                                                 onActivated: window.wallpaperStyle = model[currentIndex]
                                             }
                                             Label {
