@@ -23,6 +23,7 @@ class FileSystemModel final : public QAbstractListModel
     Q_PROPERTY(QString clipboardAction READ clipboardAction NOTIFY clipboardChanged)
     Q_PROPERTY(QVariantList storageVolumes READ storageVolumes NOTIFY storageVolumesChanged)
     Q_PROPERTY(QVariantList desktopItems READ desktopItems NOTIFY desktopItemsChanged)
+    Q_PROPERTY(QVariantList diskDevices READ diskDevices NOTIFY diskDevicesChanged)
 
 public:
     enum Roles {
@@ -57,6 +58,7 @@ public:
     QString clipboardAction() const;
     QVariantList storageVolumes() const;
     QVariantList desktopItems() const;
+    QVariantList diskDevices() const;
 
     void setSearchQuery(const QString &query);
     void setShowHidden(bool enabled);
@@ -66,6 +68,7 @@ public:
     Q_INVOKABLE bool goHome();
     Q_INVOKABLE bool goUp();
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void refreshDiskInfo();
     Q_INVOKABLE QString standardPath(const QString &place) const;
     Q_INVOKABLE bool openItem(int row);
     Q_INVOKABLE QString pathAt(int row) const;
@@ -107,6 +110,7 @@ signals:
     void clipboardChanged();
     void storageVolumesChanged();
     void desktopItemsChanged();
+    void diskDevicesChanged();
 
 private:
     void setStatus(const QString &message);
@@ -135,4 +139,5 @@ private:
     bool m_showHidden = false;
     QStringList m_clipboardPaths;
     bool m_clipboardIsCut = false;
+    QVariantList m_diskDevices;
 };
