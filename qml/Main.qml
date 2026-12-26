@@ -115,6 +115,10 @@ ApplicationWindow {
     }
     property string activeApp: ""
     property string settingsPage: "Appearance"
+    property string dateFormat: userPreferences.dateFormat
+    property bool reduceMotion: userPreferences.reduceMotion
+    property bool showIconLabels: userPreferences.showIconLabels
+    property int wallpaperDim: userPreferences.wallpaperDim
 
     Settings {
         id: userPreferences
@@ -131,6 +135,10 @@ ApplicationWindow {
         property bool showWelcome: true
         property bool showDesktopIcons: true
         property bool showDock: true
+        property string dateFormat: "ddd, dd MMM"
+        property bool reduceMotion: false
+        property bool showIconLabels: true
+        property int wallpaperDim: 0
     }
 
     property string themeMode: userPreferences.themeMode
@@ -175,6 +183,10 @@ ApplicationWindow {
     onShowWelcomeChanged: userPreferences.showWelcome = showWelcome
     onShowDesktopIconsChanged: userPreferences.showDesktopIcons = showDesktopIcons
     onShowDockChanged: userPreferences.showDock = showDock
+    onDateFormatChanged: { userPreferences.dateFormat = dateFormat; dateText = Qt.formatDateTime(new Date(), dateFormat) }
+    onReduceMotionChanged: userPreferences.reduceMotion = reduceMotion
+    onShowIconLabelsChanged: userPreferences.showIconLabels = showIconLabels
+    onWallpaperDimChanged: userPreferences.wallpaperDim = wallpaperDim
 
     function resetDesktopSettings() {
         themeMode = "light"
@@ -189,6 +201,10 @@ ApplicationWindow {
         showWelcome = true
         showDesktopIcons = true
         showDock = true
+        dateFormat = "ddd, dd MMM"
+        reduceMotion = false
+        showIconLabels = true
+        wallpaperDim = 0
     }
 
     property string clockText: Qt.formatDateTime(new Date(), "hh:mm")
@@ -200,7 +216,7 @@ ApplicationWindow {
         repeat: true
         onTriggered: {
             window.clockText = Qt.formatDateTime(new Date(), "hh:mm")
-            window.dateText = Qt.formatDateTime(new Date(), "ddd, dd MMM")
+            window.dateText = Qt.formatDateTime(new Date(), window.dateFormat)
         }
     }
 
@@ -211,6 +227,14 @@ ApplicationWindow {
         STWallpaper {
             anchors.fill: parent
             wallpaperStyle: window.wallpaperStyle
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#000000"
+            opacity: window.wallpaperDim / 100
+            visible: window.wallpaperDim > 0
+            z: 1
         }
 
         Rectangle {
@@ -430,6 +454,7 @@ ApplicationWindow {
                         }
                     }
                     Label {
+                        visible: window.showIconLabels
                         anchors.top: parent.top
                         anchors.topMargin: 53
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -742,10 +767,12 @@ ApplicationWindow {
             anchors.centerIn: parent
             width: window.activeApp === "ST Browser" ? Math.min(1120, parent.width - 36) :
                    window.activeApp === "Files" ? Math.min(980, parent.width - 36) :
-                   window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) : Math.min(560, parent.width - 80)
+                   window.activeApp === "ST Store" ? Math.min(900, parent.width - 48) :
+                   window.activeApp === "Settings" ? Math.min(900, parent.width - 40) : Math.min(560, parent.width - 80)
             height: window.activeApp === "ST Browser" ? Math.min(720, parent.height - 60) :
                     window.activeApp === "Files" ? Math.min(650, parent.height - 65) :
-                    window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) : 360
+                    window.activeApp === "ST Store" ? Math.min(590, parent.height - 70) :
+                    window.activeApp === "Settings" ? Math.min(650, parent.height - 60) : 360
             radius: 18
             color: "#ffffff"
             border.col                Component {
@@ -771,7 +798,7 @@ ApplicationWindow {
                             }
 
                             Repeater {
-                                model: ["Appearance", "Display", "System", "About ST"]
+                                model: ["Appearance", "Display", "Personalization", "Accessibility", "System", "About ST"]
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
                                     height: 38
@@ -835,9 +862,13 @@ ApplicationWindow {
                                           ? "Choose the visual style, accent color and typography for your ST desktop."
                                           : window.settingsPage === "Display"
                                             ? "Control desktop elements and interface scale."
-                                            : window.settingsPage === "System"
-                                              ? "ST desktop preferences and local configuration."
-                                              : "ST OS Developer Preview 0.1.0"
+                                            : window.settingsPage === "Personalization"
+                                              ? "Fine-tune the desktop layout and visual details."
+                                              : window.settingsPage === "Accessibility"
+                                                ? "Adjust readability and motion preferences."
+                                                : window.settingsPage === "System"
+                                                  ? "Manage local ST desktop preferences."
+                                                  : "ST OS Developer Preview 0.1.0"
                                 }
 
                                 ColumnLayout {
@@ -1122,8 +1153,83 @@ ApplicationWindow {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: window.settingsPage === "Personalization"
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: personalColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: personalColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 9
+                                            Label { text: "DESKTOP DETAILS"; color: window.uiText; font.family: window.uiFontFamily; font.pixelSize: 11; font.bold: true }
+                                            CheckBox {
+                                                text: "Show labels under desktop icons"
+                                                checked: window.showIconLabels
+                                                onToggled: window.showIconLabels = checked
+                                            }
+                                            Label { text: "DATE AND TIME FORMAT"; color: window.uiMuted; font.family: window.uiFontFamily; font.pixelSize: 10 }
+                                            ComboBox {
+                                                Layout.fillWidth: true
+                                                model: ["ddd, dd MMM", "dddd, dd MMMM", "yyyy-MM-dd", "dd/MM/yyyy"]
+                                                currentIndex: ["ddd, dd MMM", "dddd, dd MMMM", "yyyy-MM-dd", "dd/MM/yyyy"].indexOf(window.dateFormat)
+                                                onActivated: window.dateFormat = model[currentIndex]
+                                            }
+                                            Label { text: "BACKGROUND DIMMING · " + window.wallpaperDim + "%"; color: window.uiMuted; font.family: window.uiFontFamily; font.pixelSize: 10 }
+                                            Slider {
+                                                Layout.fillWidth: true
+                                                from: 0
+                                                to: 50
+                                                stepSize: 5
+                                                value: window.wallpaperDim
+                                                onMoved: window.wallpaperDim = Math.round(value / 5) * 5
+                                            }
+                                            Label { text: "Adds a subtle dark overlay to improve desktop icon and text contrast."; color: window.uiMuted; font.family: window.uiFontFamily; font.pixelSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: window.settingsPage === "Accessibility"
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: window.uiPanel
+                                        border.color: window.darkMode ? "#394956" : "#d5e0e7"
+                                        implicitHeight: accessibilityColumn.implicitHeight + 24
+                                        ColumnLayout {
+                                            id: accessibilityColumn
+                                            anchors.fill: parent
+                                            anchors.margins: 12
+                                            spacing: 9
+                                            Label { text: "MOTION AND READABILITY"; color: window.uiText; font.family: window.uiFontFamily; font.pixelSize: 11; font.bold: true }
+                                            CheckBox {
+                                                text: "Reduce interface animations"
+                                                checked: window.reduceMotion
+                                                onToggled: window.reduceMotion = checked
+                                            }
+                                            CheckBox {
+                                                text: "Keep desktop labels visible"
+                                                checked: window.showIconLabels
+                                                onToggled: window.showIconLabels = checked
+                                            }
+                                            Label { text: "Font size is controlled from Display. Terminal text remains monospace for readability."; color: window.uiMuted; font.family: window.uiFontFamily; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
                                     spacing: 10
-                                    visible: window.settingsPage === "System" || window.settingsPage === "About ST"
+                                    visible: window.settingsPage === "Personalization"
                                     Rectangle {
                                         Layout.fillWidth: true
                                         radius: 12
@@ -1150,7 +1256,7 @@ ApplicationWindow {
 
                                 Label {
                                     Layout.fillWidth: true
-                                    visible: window.settingsPage === "Appearance" || window.settingsPage === "Display"
+                                    visible: window.settingsPage !== "About ST"
                                     text: "Changes are saved automatically on this computer."
                                     color: window.accentColor
                                     font.family: window.uiFontFamily
