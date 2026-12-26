@@ -188,6 +188,26 @@ QString FileSystemModel::clipboardAction() const
            (m_clipboardIsCut ? QStringLiteral("Move") : QStringLiteral("Copy"));
 }
 
+QVariantList FileSystemModel::desktopItems() const
+{
+    QVariantList result;
+    const QString desktopPath = standardPath(QStringLiteral("Desktop"));
+    const QFileInfoList entries = QDir(desktopPath).entryInfoList(
+        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable, QDir::Name | QDir::IgnoreCase);
+    for (const QFileInfo &entry : entries) {
+        if (entry.fileName().startsWith(QStringLiteral(".")))
+            continue;
+        QVariantMap item;
+        item.insert(QStringLiteral("name"), entry.fileName());
+        item.insert(QStringLiteral("path"), entry.absoluteFilePath());
+        item.insert(QStringLiteral("isDir"), entry.isDir());
+        item.insert(QStringLiteral("glyph"), entry.isDir() ? QStringLiteral("▰") : QStringLiteral("▤"));
+        item.insert(QStringLiteral("tint"), entry.isDir() ? QStringLiteral("#c18a4d") : QStringLiteral("#398bc5"));
+        result.append(item);
+    }
+    return result;
+}
+
 QVariantList FileSystemModel::storageVolumes() const
 {
     QVariantList result;
@@ -475,6 +495,52 @@ bool FileSystemModel::createTextFile(const QString &name)
     setError(QString());
     reloadEntries();
     setStatus(QStringLiteral("Created file: %1").arg(cleanName));
+    return true;
+}
+
+bool FileSystemModel::createDesktopFolder(const QString &name)
+{
+    const QString cleanName = name.trimmed();
+    if (!validLeafName(cleanName)) {
+        setError(QStringLiteral("Enter a valid folder name."));
+        return false;
+    }
+    const QString desktopPath = standardPath(QStringLiteral("Desktop"));
+    if (!QDir().mkpath(desktopPath) || !QDir(desktopPath).mkdir(cleanName)) {
+        setError(QStringLiteral("Could not create the folder on Desktop. It may already exist or be read-only."));
+        return false;
+    }
+    setError(QString());
+    setStatus(QStringLiteral("Created desktop folder: %1").arg(cleanName));
+    emit desktopItemsChanged();
+    return true;
+}
+
+bool FileSystemModel::createDesktopTextFile(const QString &name)
+{
+    QString cleanName = name.trimmed();
+    if (cleanName.isEmpty())
+        cleanName = QStringLiteral("New document.txt");
+    if (!validLeafName(cleanName)) {
+        setError(QStringLiteral("Enter a valid document name."));
+        return false;
+    }
+    if (QFileInfo(cleanName).suffix().isEmpty())
+        cleanName += QStringLiteral(".txt");
+    const QString desktopPath = standardPath(QStringLiteral("Desktop"));
+    if (!QDir().mkpath(desktopPath)) {
+        setError(QStringLiteral("Could not access the Desktop folder."));
+        return false;
+    }
+    QFile file(QDir(desktopPath).filePath(cleanName));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        setError(QStringLiteral("Could not create the document. It may already exist or Desktop is read-only."));
+        return false;
+    }
+    file.close();
+    setError(QString());
+    setStatus(QStringLiteral("Created desktop document: %1").arg(cleanName));
+    emit desktopItemsChanged();
     return true;
 }
 
