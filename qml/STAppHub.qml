@@ -83,7 +83,7 @@ Item {
                             anchors.centerIn: parent
                             width: 30
                             height: 30
-                            source: "qrc:/qt/qml/STOS/icons/" + root.appName.replace(/^ST /, "").toLowerCase().replace("text editor", "editor").replace("driver manager", "hardware").replace("startup manager", "power").replace("power manager", "power").replace("remote desktop", "remote") + ".svg"
+                            source: "qrc:/STOS/icons/" + root.appName.replace(/^ST /, "").toLowerCase().replace("text editor", "editor").replace("driver manager", "hardware").replace("startup manager", "power").replace("power manager", "power").replace("remote desktop", "remote") + ".svg"
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                         }
